@@ -1,0 +1,1403 @@
+#!/usr/bin/env python3
+"""QuickNote — a tiny, translucent note-capture popup for Linux desktops.
+
+Press Ctrl+Space (installed shortcut), type a Markdown note, press Enter.
+The note is saved as a timestamped .md file in your notes folder. Escape cancels.
+Includes built-in Preferences dialog to customize UI, save location, and behavior.
+Supports a resident background daemon (--daemon) for instant popup activation.
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+APP_ID = "net.local.quicknote"
+APP_NAME = "QuickNote"
+VERSION = "1.2.0"
+
+DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
+DEFAULT_WIDTH = 520
+DEFAULT_OPACITY = 0.88
+CARD_MARGIN = 20
+MIN_WIDTH, MAX_WIDTH = 380, 900
+MIN_OPACITY, MAX_OPACITY = 0.45, 1.0
+
+
+def _debug(message: str) -> None:
+    if os.environ.get("QUICKNOTE_DEBUG"):
+        print(f"[quicknote] {message}", file=sys.stderr, flush=True)
+
+
+# ---------------------------------------------------------------------------
+# Fast daemon IPC (zero heavy imports on wake-up path)
+# ---------------------------------------------------------------------------
+
+def _default_config_path_str() -> str:
+    override = os.environ.get("QUICKNOTE_CONFIG")
+    if override:
+        return os.path.expanduser(override)
+    raw = os.environ.get("XDG_CONFIG_HOME")
+    if raw and os.path.isabs(raw):
+        return os.path.join(raw, "quicknote", "config.ini")
+    return os.path.join(os.path.expanduser("~"), ".config", "quicknote", "config.ini")
+
+
+def daemon_socket_path(config_path: str | Path | None = None) -> str | None:
+    runtime_dir = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime_dir or not os.path.isdir(runtime_dir):
+        return None
+    import zlib
+
+    cfg_str = os.path.abspath(os.fspath(config_path)) if config_path is not None else os.path.abspath(_default_config_path_str())
+    display = os.environ.get("WAYLAND_DISPLAY") or os.environ.get("DISPLAY") or ""
+    key = f"{cfg_str}\0{display}".encode("utf-8", "surrogateescape")
+    tag = f"{zlib.crc32(key) & 0xFFFFFFFF:08x}"
+    return os.path.join(runtime_dir, f"quicknote-{tag}.sock")
+
+
+def try_wake_daemon(command: str = "show", socket_path: str | None = None) -> bool:
+    sock_path = socket_path if socket_path is not None else daemon_socket_path()
+    if not sock_path or not os.path.exists(sock_path):
+        return False
+
+    import socket
+
+    payload = command
+    if command == "show":
+        token = os.environ.get("XDG_ACTIVATION_TOKEN") or os.environ.get("DESKTOP_STARTUP_ID") or ""
+        if token:
+            payload = f"show\t{token}"
+
+    sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        sock.settimeout(1.5)
+        sock.connect(sock_path)
+        sock.sendall((payload + "\n").encode("utf-8", "surrogateescape"))
+        ack = sock.recv(8)
+        return ack.startswith(b"OK")
+    except OSError:
+        return False
+    finally:
+        sock.close()
+
+
+# ---------------------------------------------------------------------------
+# Layer-shell preload & lazy GTK loading
+# ---------------------------------------------------------------------------
+
+_GTK_LOADED = False
+_LAYER_SHELL_PRELOADED = False
+_LAYER_SHELL = None
+Gdk = None
+Gio = None
+GLib = None
+Gtk = None
+Pango = None
+
+
+def _preload_layer_shell_library() -> bool:
+    if not sys.platform.startswith("linux"):
+        return False
+    if os.environ.get("GDK_BACKEND", "").lower() == "x11":
+        return False
+    if not (
+        os.environ.get("WAYLAND_DISPLAY")
+        or os.environ.get("XDG_SESSION_TYPE", "").lower() == "wayland"
+    ):
+        return False
+
+    import ctypes
+
+    candidates: list[str] = []
+    override = os.environ.get("QUICKNOTE_LAYER_SHELL_LIB")
+    if override:
+        candidates.append(override)
+    candidates.extend(("libgtk4-layer-shell.so.0", "libgtk4-layer-shell.so"))
+
+    for candidate in candidates:
+        try:
+            ctypes.CDLL(candidate)
+            _debug(f"preloaded layer shell library: {candidate}")
+            return True
+        except OSError:
+            continue
+    return False
+
+
+def _ensure_gtk_loaded() -> None:
+    global _GTK_LOADED, _LAYER_SHELL_PRELOADED, _LAYER_SHELL
+    global Gdk, Gio, GLib, Gtk, Pango
+    if _GTK_LOADED:
+        return
+
+    # Use Cairo renderer by default for a tiny popup: avoids ~1.5s Vulkan/GL
+    # shader init overhead and cuts daemon memory footprint significantly.
+    # Users can still override via GSK_RENDERER in their environment.
+    os.environ.setdefault("GSK_RENDERER", "cairo")
+
+    # Crucial: preload libgtk4-layer-shell BEFORE importing gi or Gtk
+    _LAYER_SHELL_PRELOADED = _preload_layer_shell_library()
+
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Gdk", "4.0")
+
+    from gi.repository import Gdk as _Gdk
+    from gi.repository import Gio as _Gio
+    from gi.repository import GLib as _GLib
+    from gi.repository import Gtk as _Gtk
+    from gi.repository import Pango as _Pango
+
+    Gdk = _Gdk
+    Gio = _Gio
+    GLib = _GLib
+    Gtk = _Gtk
+    Pango = _Pango
+
+    if _LAYER_SHELL_PRELOADED:
+        try:
+            gi.require_version("Gtk4LayerShell", "1.0")
+            from gi.repository import Gtk4LayerShell as _ls
+
+            _LAYER_SHELL = _ls
+        except (ImportError, ValueError) as exc:
+            _debug(f"Gtk4LayerShell typelib unavailable: {exc}")
+            _LAYER_SHELL = None
+
+    _GTK_LOADED = True
+
+
+# ---------------------------------------------------------------------------
+# Configuration (fast lightweight parser, avoids dataclasses & configparser on read)
+# ---------------------------------------------------------------------------
+
+class Config:
+    __slots__ = ("notes_dir", "width", "opacity", "close_on_blur", "notify", "source")
+
+    def __init__(
+        self,
+        notes_dir: Path,
+        width: int = DEFAULT_WIDTH,
+        opacity: float = DEFAULT_OPACITY,
+        close_on_blur: bool = True,
+        notify: bool = True,
+        source: Path | None = None,
+    ) -> None:
+        object.__setattr__(self, "notes_dir", notes_dir)
+        object.__setattr__(self, "width", width)
+        object.__setattr__(self, "opacity", opacity)
+        object.__setattr__(self, "close_on_blur", close_on_blur)
+        object.__setattr__(self, "notify", notify)
+        object.__setattr__(self, "source", source)
+
+    def __setattr__(self, name: str, value: object) -> None:
+        raise AttributeError("Config is immutable")
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, Config):
+            return NotImplemented
+        return (
+            self.notes_dir == other.notes_dir
+            and self.width == other.width
+            and self.opacity == other.opacity
+            and self.close_on_blur == other.close_on_blur
+            and self.notify == other.notify
+            and self.source == other.source
+        )
+
+    def __repr__(self) -> str:
+        return (
+            f"Config(notes_dir={self.notes_dir!r}, width={self.width!r}, "
+            f"opacity={self.opacity!r}, close_on_blur={self.close_on_blur!r}, "
+            f"notify={self.notify!r}, source={self.source!r})"
+        )
+
+
+def default_config_path() -> Path:
+    from pathlib import Path
+
+    return Path(_default_config_path_str())
+
+
+def _as_bool(value: str, fallback: bool) -> bool:
+    lowered = value.strip().lower()
+    if lowered in {"1", "true", "yes", "on"}:
+        return True
+    if lowered in {"0", "false", "no", "off"}:
+        return False
+    return fallback
+
+
+def _resolve_notes_dir(value: str | None) -> Path:
+    from pathlib import Path
+
+    raw = (value or "").strip() or DEFAULT_NOTES_DIR
+    expanded = os.path.expandvars(os.path.expanduser(raw))
+    path = Path(expanded)
+    if not path.is_absolute():
+        path = Path.home() / path
+    return path
+
+
+def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
+    """Lightweight INI reader for [general] and [appearance] sections."""
+    sections: dict[str, dict[str, str]] = {}
+    current: dict[str, str] | None = None
+    with open(path, "r", encoding="utf-8") as handle:
+        for raw_line in handle:
+            line = raw_line.strip()
+            if not line or line[0] in "#;":
+                continue
+            if line[0] == "[" and line[-1] == "]":
+                section_name = line[1:-1].strip()
+                current = sections.setdefault(section_name, {})
+                continue
+            if current is None:
+                continue
+            eq_idx = line.find("=")
+            colon_idx = line.find(":")
+            if eq_idx == -1 and colon_idx == -1:
+                continue
+            if eq_idx != -1 and (colon_idx == -1 or eq_idx < colon_idx):
+                sep = eq_idx
+            else:
+                sep = colon_idx
+            key = line[:sep].strip().lower()
+            if key:
+                current[key] = line[sep + 1 :].strip()
+    return sections
+
+
+def load_config(path: Path | None = None) -> Config:
+    config_file = path if path is not None else default_config_path()
+    notes_dir = _resolve_notes_dir(None)
+    width = DEFAULT_WIDTH
+    opacity = DEFAULT_OPACITY
+    close_on_blur = True
+    notify = True
+
+    sections: dict[str, dict[str, str]] = {}
+    try:
+        if os.path.isfile(config_file):
+            sections = _parse_ini_fast(config_file)
+    except (OSError, UnicodeError) as exc:
+        _debug(f"could not read config {config_file}: {exc}")
+
+    general = sections.get("general", {})
+    appearance = sections.get("appearance", {})
+
+    try:
+        notes_dir = _resolve_notes_dir(general.get("notes_dir"))
+    except Exception as exc:
+        _debug(f"invalid notes_dir: {exc}")
+
+    try:
+        width = max(MIN_WIDTH, min(MAX_WIDTH, int(appearance.get("width", DEFAULT_WIDTH))))
+    except (TypeError, ValueError):
+        width = DEFAULT_WIDTH
+
+    try:
+        opacity = float(appearance.get("opacity", DEFAULT_OPACITY))
+        opacity = max(MIN_OPACITY, min(MAX_OPACITY, opacity))
+    except (TypeError, ValueError):
+        opacity = DEFAULT_OPACITY
+
+    close_on_blur = _as_bool(general.get("close_on_blur", "true"), True)
+    notify = _as_bool(general.get("notify", "true"), True)
+
+    return Config(
+        notes_dir=notes_dir,
+        width=width,
+        opacity=opacity,
+        close_on_blur=close_on_blur,
+        notify=notify,
+        source=config_file,
+    )
+
+
+def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> None:
+    import configparser
+
+    config_file = config.source or default_config_path()
+    config_file.parent.mkdir(parents=True, exist_ok=True)
+
+    parser = configparser.ConfigParser(interpolation=None)
+    if config_file.is_file():
+        try:
+            parser.read(config_file, encoding="utf-8")
+        except Exception:
+            pass
+
+    if not parser.has_section("general"):
+        parser.add_section("general")
+    if not parser.has_section("appearance"):
+        parser.add_section("appearance")
+
+    notes_str = raw_notes_dir_str if raw_notes_dir_str is not None else str(config.notes_dir)
+    parser.set("general", "notes_dir", notes_str)
+    parser.set("general", "close_on_blur", "true" if config.close_on_blur else "false")
+    parser.set("general", "notify", "true" if config.notify else "false")
+
+    parser.set("appearance", "width", str(config.width))
+    parser.set("appearance", "opacity", f"{config.opacity:.2f}")
+
+    try:
+        with open(config_file, "w", encoding="utf-8") as f:
+            parser.write(f)
+        _debug(f"saved config to {config_file}")
+    except OSError as exc:
+        _debug(f"failed to save config: {exc}")
+
+
+# ---------------------------------------------------------------------------
+# Note saving (lazy imports for regex / unicodedata / datetime)
+# ---------------------------------------------------------------------------
+
+def slugify(text: str, max_length: int = 48) -> str:
+    import re
+    import unicodedata
+
+    normalized = unicodedata.normalize("NFKC", text).strip().lower()
+    slug = re.sub(r"[^\w]+", "-", normalized, flags=re.UNICODE)
+    slug = slug.replace("_", "-")
+    slug = re.sub(r"-{2,}", "-", slug).strip("-")
+    if len(slug) > max_length:
+        slug = slug[:max_length].rstrip("-")
+    return slug or "note"
+
+
+def save_note(notes_dir: Path, text: str, now: dt.datetime | None = None) -> Path:
+    if not text.strip():
+        raise ValueError("empty note")
+
+    import datetime as dt_mod
+    from pathlib import Path
+
+    now = now or dt_mod.datetime.now()
+    notes_dir = Path(notes_dir).expanduser()
+    notes_dir.mkdir(parents=True, exist_ok=True)
+
+    stem = f"{now:%Y-%m-%d_%H%M%S}_{slugify(text)}"
+    content = text if text.endswith("\n") else text + "\n"
+
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+    for counter in range(1, 10_000):
+        suffix = "" if counter == 1 else f"-{counter}"
+        path = notes_dir / f"{stem}{suffix}.md"
+        try:
+            fd = os.open(path, flags, 0o666)
+        except FileExistsError:
+            continue
+
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+                handle.write(content)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except BaseException:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            raise
+        return path
+
+    raise OSError("could not find an unused filename")
+
+
+# ---------------------------------------------------------------------------
+# Notification / desktop helpers
+# ---------------------------------------------------------------------------
+
+def _display_path(path: Path) -> str:
+    home = os.path.expanduser("~")
+    path_str = os.fspath(path)
+    if path_str == home:
+        return "~"
+    prefix = home + os.sep
+    if path_str.startswith(prefix):
+        return f"~/{path_str[len(prefix):]}"
+    return path_str
+
+
+def notify_saved(path: Path) -> None:
+    import shutil
+    import subprocess
+
+    notify_send = shutil.which("notify-send")
+    if not notify_send:
+        return
+    try:
+        subprocess.Popen(
+            [
+                notify_send,
+                "--app-name=QuickNote",
+                "--icon=quicknote",
+                "Note saved",
+                path.name,
+            ],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+    except OSError as exc:
+        _debug(f"notification failed: {exc}")
+
+
+# ---------------------------------------------------------------------------
+# Obsidian Dark Theme Styling
+# ---------------------------------------------------------------------------
+
+def build_css(config: Config) -> str:
+    alpha = config.opacity
+    return f"""
+window.qn-window {{
+    background-color: transparent;
+    background-image: none;
+}}
+
+.qn-outer {{
+    padding: {CARD_MARGIN}px;
+}}
+
+.qn-card {{
+    border-radius: 16px;
+    padding: 14px 18px 12px 18px;
+    background-color: rgba(30, 30, 30, {alpha:.3f});
+    background-image: linear-gradient(180deg, rgba(168, 130, 255, 0.065), rgba(255, 255, 255, 0.0) 38%);
+    border: 1px solid rgba(168, 130, 255, 0.22);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38);
+    color: #dcddde;
+    font-family: "Inter", "Adwaita Sans", "Cantarell", "Noto Sans", "DejaVu Sans", sans-serif;
+}}
+
+.qn-app-icon {{
+    color: #a882ff;
+}}
+
+.qn-title {{
+    color: #ececef;
+    font-size: 13px;
+    font-weight: 700;
+}}
+
+.qn-badge {{
+    color: #d4c2ff;
+    background-color: rgba(138, 92, 245, 0.16);
+    border: 1px solid rgba(168, 130, 255, 0.34);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 9.5px;
+    font-weight: 700;
+}}
+
+.qn-icon-btn {{
+    background: transparent;
+    border: none;
+    color: rgba(179, 179, 179, 0.82);
+    border-radius: 8px;
+    padding: 4px;
+}}
+
+.qn-icon-btn:hover {{
+    background: rgba(138, 92, 245, 0.16);
+    color: #d4c2ff;
+}}
+
+.qn-icon-btn:active {{
+    background: rgba(138, 92, 245, 0.24);
+}}
+
+.qn-field {{
+    background-color: rgba(18, 18, 22, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 12px;
+    padding: 8px 12px;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.26);
+}}
+
+.qn-field.focused {{
+    background-color: rgba(20, 18, 26, 0.76);
+    border-color: rgba(168, 130, 255, 0.72);
+    box-shadow: 0 0 0 3px rgba(138, 92, 245, 0.18), inset 0 1px 2px rgba(0, 0, 0, 0.26);
+}}
+
+.qn-field.error {{
+    border-color: rgba(251, 113, 133, 0.75);
+    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.16), inset 0 1px 2px rgba(0, 0, 0, 0.26);
+}}
+
+entry.qn-entry {{
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    padding: 0;
+    margin: 0;
+    min-height: 26px;
+    color: #ececef;
+    caret-color: #a882ff;
+    font-size: 17px;
+    font-weight: 500;
+}}
+
+entry.qn-entry:focus {{
+    outline: none;
+    box-shadow: none;
+}}
+
+entry.qn-entry > text > selection {{
+    background-color: rgba(138, 92, 245, 0.38);
+    color: #ffffff;
+}}
+
+entry.qn-entry > text > placeholder {{
+    color: rgba(153, 153, 153, 0.72);
+}}
+
+.qn-folder-icon {{
+    color: rgba(168, 130, 255, 0.80);
+}}
+
+.qn-path {{
+    color: rgba(179, 179, 179, 0.92);
+    font-size: 12px;
+}}
+
+.qn-hint {{
+    color: rgba(153, 153, 153, 0.86);
+    font-size: 12px;
+}}
+
+.qn-key {{
+    color: #d4c2ff;
+    background-color: rgba(138, 92, 245, 0.10);
+    border: 1px solid rgba(168, 130, 255, 0.22);
+    border-bottom-width: 2px;
+    border-radius: 6px;
+    padding: 1px 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+}}
+
+.qn-status {{
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+}}
+
+.qn-status.error {{
+    color: #fecdd3;
+    background-color: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(251, 113, 133, 0.30);
+}}
+
+.qn-status.hint {{
+    color: #fde68a;
+    background-color: rgba(234, 179, 8, 0.10);
+    border: 1px solid rgba(250, 204, 21, 0.24);
+}}
+
+.qn-prefs-card {{
+    border-radius: 16px;
+    padding: 20px;
+    background-color: #1e1e1e;
+    background-image: linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%);
+    color: #dcddde;
+    border: 1px solid rgba(168, 130, 255, 0.24);
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38);
+}}
+
+.qn-prefs-card label {{
+    color: #b8b8c0;
+}}
+
+.qn-prefs-card .qn-title {{
+    color: #ececef;
+}}
+
+.qn-prefs-card entry,
+.qn-prefs-card spinbutton {{
+    background-color: #161618;
+    color: #ececef;
+    border: 1px solid #36363c;
+    border-radius: 8px;
+    caret-color: #a882ff;
+}}
+
+.qn-prefs-card entry:focus-within,
+.qn-prefs-card spinbutton:focus-within {{
+    border-color: #a882ff;
+    box-shadow: 0 0 0 2px rgba(138, 92, 245, 0.22);
+}}
+
+.qn-prefs-card switch {{
+    background-color: #2e2e34;
+    border: 1px solid #3f3f46;
+}}
+
+.qn-prefs-card switch:checked {{
+    background-color: #8a5cf5;
+    border-color: #a882ff;
+}}
+
+.qn-prefs-card button {{
+    background-color: #2a2a2f;
+    background-image: none;
+    color: #dcddde;
+    border: 1px solid #3b3b42;
+    border-radius: 8px;
+    padding: 6px 14px;
+}}
+
+.qn-prefs-card button:hover {{
+    background-color: #34343b;
+    border-color: rgba(168, 130, 255, 0.40);
+}}
+
+.qn-prefs-card button.suggested-action {{
+    background-color: #7f6df2;
+    color: #ffffff;
+    border: 1px solid #9b87ff;
+    font-weight: 600;
+}}
+
+.qn-prefs-card button.suggested-action:hover {{
+    background-color: #8a5cf5;
+}}
+
+.qn-prefs-card button.suggested-action:active {{
+    background-color: #6d5ce7;
+}}
+"""
+
+
+# ---------------------------------------------------------------------------
+# GTK4 UI classes (constructed after _ensure_gtk_loaded())
+# ---------------------------------------------------------------------------
+
+def _create_ui_classes():
+    _ensure_gtk_loaded()
+
+    class PreferencesDialog(Gtk.Window):
+        def __init__(self, parent_app: QuickNoteApplication):
+            super().__init__()
+            self.app = parent_app
+            self.app._prefs_open = True
+            self.set_title("QuickNote Preferences")
+            self.set_default_size(440, -1)
+            self.set_modal(True)
+            if self.app.window is not None:
+                self.set_transient_for(self.app.window)
+            self.set_resizable(False)
+            self.add_css_class("qn-window")
+
+            outer = Gtk.Box()
+            outer.add_css_class("qn-outer")
+            outer.set_halign(Gtk.Align.CENTER)
+            outer.set_valign(Gtk.Align.CENTER)
+            self.set_child(outer)
+
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+            card.add_css_class("qn-prefs-card")
+            outer.append(card)
+
+            # Header
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            title = Gtk.Label(label="QuickNote Preferences")
+            title.add_css_class("qn-title")
+            title.set_halign(Gtk.Align.START)
+            title.set_hexpand(True)
+            header.append(title)
+            card.append(header)
+
+            # Form layout
+            grid = Gtk.Grid()
+            grid.set_row_spacing(12)
+            grid.set_column_spacing(12)
+
+            # Notes Dir
+            lbl_dir = Gtk.Label(label="Notes Folder:")
+            lbl_dir.set_halign(Gtk.Align.END)
+            self.entry_dir = Gtk.Entry()
+            self.entry_dir.set_text(str(self.app.config.notes_dir))
+            self.entry_dir.set_hexpand(True)
+            grid.attach(lbl_dir, 0, 0, 1, 1)
+            grid.attach(self.entry_dir, 1, 0, 1, 1)
+
+            # Width
+            lbl_width = Gtk.Label(label="Card Width (px):")
+            lbl_width.set_halign(Gtk.Align.END)
+            self.spin_width = Gtk.SpinButton.new_with_range(MIN_WIDTH, MAX_WIDTH, 10)
+            self.spin_width.set_value(self.app.config.width)
+            grid.attach(lbl_width, 0, 1, 1, 1)
+            grid.attach(self.spin_width, 1, 1, 1, 1)
+
+            # Opacity
+            lbl_opacity = Gtk.Label(label="Opacity:")
+            lbl_opacity.set_halign(Gtk.Align.END)
+            self.spin_opacity = Gtk.SpinButton.new_with_range(MIN_OPACITY, MAX_OPACITY, 0.05)
+            self.spin_opacity.set_digits(2)
+            self.spin_opacity.set_value(self.app.config.opacity)
+            grid.attach(lbl_opacity, 0, 2, 1, 1)
+            grid.attach(self.spin_opacity, 1, 2, 1, 1)
+
+            # Close on blur
+            lbl_blur = Gtk.Label(label="Close on Blur:")
+            lbl_blur.set_halign(Gtk.Align.END)
+            self.switch_blur = Gtk.Switch()
+            self.switch_blur.set_active(self.app.config.close_on_blur)
+            self.switch_blur.set_halign(Gtk.Align.START)
+            grid.attach(lbl_blur, 0, 3, 1, 1)
+            grid.attach(self.switch_blur, 1, 3, 1, 1)
+
+            # Notifications
+            lbl_notif = Gtk.Label(label="Notifications:")
+            lbl_notif.set_halign(Gtk.Align.END)
+            self.switch_notif = Gtk.Switch()
+            self.switch_notif.set_active(self.app.config.notify)
+            self.switch_notif.set_halign(Gtk.Align.START)
+            grid.attach(lbl_notif, 0, 4, 1, 1)
+            grid.attach(self.switch_notif, 1, 4, 1, 1)
+
+            card.append(grid)
+
+            # Buttons
+            btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            btn_box.set_halign(Gtk.Align.END)
+
+            btn_cancel = Gtk.Button(label="Cancel")
+            btn_cancel.connect("clicked", lambda *_: self.close())
+
+            btn_save = Gtk.Button(label="Save & Apply")
+            btn_save.add_css_class("suggested-action")
+            btn_save.connect("clicked", self._on_save_clicked)
+
+            btn_box.append(btn_cancel)
+            btn_box.append(btn_save)
+            card.append(btn_box)
+
+            key_ctrl = Gtk.EventControllerKey()
+            key_ctrl.connect("key-pressed", self._on_key_pressed)
+            self.add_controller(key_ctrl)
+
+            self.connect("destroy", self._on_destroy)
+
+        def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
+            if keyval == Gdk.KEY_Escape:
+                self.close()
+                return True
+            return False
+
+        def _on_save_clicked(self, _btn) -> None:
+            raw_dir = self.entry_dir.get_text()
+            width = int(self.spin_width.get_value())
+            opacity = float(self.spin_opacity.get_value())
+            close_blur = self.switch_blur.get_active()
+            notify = self.switch_notif.get_active()
+
+            try:
+                resolved_dir = _resolve_notes_dir(raw_dir)
+            except Exception:
+                resolved_dir = self.app.config.notes_dir
+
+            new_config = Config(
+                notes_dir=resolved_dir,
+                width=width,
+                opacity=opacity,
+                close_on_blur=close_blur,
+                notify=notify,
+                source=self.app.config.source,
+            )
+
+            save_config_file(new_config, raw_notes_dir_str=raw_dir)
+            self.app.update_config(new_config)
+            self.close()
+
+        def _on_destroy(self, _window) -> None:
+            self.app._prefs_open = False
+
+    class QuickNoteApplication(Gtk.Application):
+        def __init__(self, config: Config, daemon: bool = False, non_unique: bool = False):
+            if daemon:
+                flags = Gio.ApplicationFlags.IS_SERVICE
+            elif non_unique:
+                flags = Gio.ApplicationFlags.NON_UNIQUE
+            else:
+                flags = Gio.ApplicationFlags.DEFAULT_FLAGS
+
+            super().__init__(application_id=APP_ID, flags=flags)
+            self.config = config
+            self._daemon = daemon
+            self._config_stat = self._stat_config()
+            self.window: Gtk.ApplicationWindow | None = None
+            self.entry: Gtk.Entry | None = None
+            self.field: Gtk.Box | None = None
+            self.status_label: Gtk.Label | None = None
+            self.path_label: Gtk.Label | None = None
+            self.card: Gtk.Box | None = None
+            self._saving = False
+            self._was_active = False
+            self._prefs_open = False
+            self._layer_shell_active = False
+            self._css_provider: Gtk.CssProvider | None = None
+            self._server_socket = None
+            self._server_socket_path: str | None = None
+            self._socket_watch_id: int | None = None
+
+        def _stat_config(self) -> tuple[int, int] | None:
+            src = self.config.source
+            if src is None:
+                return None
+            try:
+                st = os.stat(src)
+                return (st.st_mtime_ns, st.st_size)
+            except OSError:
+                return None
+
+        def _reload_config_if_changed(self) -> None:
+            current_stat = self._stat_config()
+            if current_stat == self._config_stat:
+                return
+            self._config_stat = current_stat
+            reloaded = load_config(self.config.source)
+            if reloaded != self.config:
+                self.update_config(reloaded)
+
+        def do_startup(self) -> None:
+            Gtk.Application.do_startup(self)
+            self._apply_css()
+            if self._daemon:
+                self.hold()
+                self._start_socket_server()
+                self._install_signal_handlers()
+                self._build_window(present=False)
+                _debug("daemon ready (window pre-built and realized)")
+
+        def _install_signal_handlers(self) -> None:
+            import signal
+
+            signal_add = None
+            try:
+                from gi.repository import GLibUnix
+
+                signal_add = GLibUnix.signal_add
+            except (ImportError, AttributeError):
+                signal_add = getattr(GLib, "unix_signal_add", None)
+
+            if signal_add is None:
+                return
+
+            for sig in (signal.SIGTERM, signal.SIGINT):
+                try:
+                    signal_add(GLib.PRIORITY_DEFAULT, sig, self._on_unix_signal)
+                except Exception:
+                    pass
+
+        def _on_unix_signal(self) -> bool:
+            _debug("daemon shutting down on signal")
+            self.quit()
+            return False
+
+        def _start_socket_server(self) -> None:
+            sock_path = daemon_socket_path(self.config.source)
+            if not sock_path:
+                return
+            import socket
+
+            if os.path.exists(sock_path):
+                probe = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                try:
+                    probe.settimeout(0.2)
+                    probe.connect(sock_path)
+                    _debug(f"socket already active at {sock_path}")
+                    return
+                except OSError:
+                    try:
+                        os.unlink(sock_path)
+                    except OSError:
+                        return
+                finally:
+                    probe.close()
+
+            srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            try:
+                old_umask = os.umask(0o077)
+                try:
+                    srv.bind(sock_path)
+                finally:
+                    os.umask(old_umask)
+                srv.listen(8)
+                srv.setblocking(False)
+            except OSError as exc:
+                _debug(f"could not bind socket {sock_path}: {exc}")
+                srv.close()
+                return
+
+            self._server_socket = srv
+            self._server_socket_path = sock_path
+            self._socket_watch_id = GLib.io_add_watch(
+                srv.fileno(),
+                GLib.PRIORITY_HIGH,
+                GLib.IOCondition.IN,
+                self._on_socket_accept,
+            )
+            _debug(f"listening on {sock_path}")
+
+        def _on_socket_accept(self, _fd, _condition) -> bool:
+            srv = self._server_socket
+            if srv is None:
+                return False
+            while True:
+                try:
+                    conn, _ = srv.accept()
+                except BlockingIOError:
+                    break
+                except OSError:
+                    break
+                try:
+                    conn.settimeout(0.1)
+                    raw = conn.recv(1024).decode("utf-8", "ignore").strip()
+                    conn.sendall(b"OK")
+                except OSError:
+                    raw = ""
+                finally:
+                    conn.close()
+
+                if raw == "quit":
+                    _debug("received quit command via socket")
+                    self._socket_watch_id = None
+                    self.quit()
+                    return False
+                if raw.startswith("show"):
+                    parts = raw.split("\t", 1)
+                    token = parts[1].strip() if len(parts) > 1 else ""
+                    self._present_window(activation_token=token or None)
+            return True
+
+        def _apply_css(self) -> None:
+            display = Gdk.Display.get_default()
+            if display is None:
+                return
+            if self._css_provider is not None:
+                Gtk.StyleContext.remove_provider_for_display(display, self._css_provider)
+
+            provider = Gtk.CssProvider()
+            try:
+                provider.load_from_string(build_css(self.config))
+                Gtk.StyleContext.add_provider_for_display(
+                    display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+                )
+                self._css_provider = provider
+            except Exception as exc:
+                _debug(f"CSS load failed: {exc}")
+
+        def update_config(self, new_config: Config) -> None:
+            self.config = new_config
+            self._config_stat = self._stat_config()
+            self._apply_css()
+            if self.window is not None:
+                self.window.set_default_size(new_config.width + 2 * CARD_MARGIN, -1)
+                if self.card is not None:
+                    self.card.set_size_request(new_config.width, -1)
+                if self.path_label is not None:
+                    display_str = _display_path(new_config.notes_dir)
+                    self.path_label.set_text(display_str)
+                    self.path_label.set_tooltip_text(str(new_config.notes_dir))
+            _debug("config updated live")
+
+        def do_activate(self) -> None:
+            self._present_window()
+
+        def _present_window(self, activation_token: str | None = None) -> None:
+            self._reload_config_if_changed()
+            if self.window is None:
+                self._build_window(present=False)
+            assert self.window is not None
+
+            if not self.window.get_visible():
+                self._saving = False
+                self._was_active = False
+                self._set_status("", "")
+                if self.entry is not None:
+                    self.entry.set_text("")
+
+            if activation_token:
+                self.window.set_startup_id(activation_token)
+
+            self.window.present()
+            if self.entry is not None:
+                self.entry.grab_focus()
+
+        def _dismiss_window(self) -> None:
+            if self.window is None:
+                return
+            if self._daemon:
+                self._was_active = False
+                self._saving = False
+                self._set_status("", "")
+                if self.entry is not None:
+                    self.entry.set_text("")
+                self.window.set_visible(False)
+            else:
+                self.window.close()
+
+        def do_shutdown(self) -> None:
+            if self._socket_watch_id is not None:
+                try:
+                    GLib.source_remove(self._socket_watch_id)
+                except Exception:
+                    pass
+                self._socket_watch_id = None
+            if self._server_socket is not None:
+                try:
+                    self._server_socket.close()
+                except OSError:
+                    pass
+                self._server_socket = None
+            if self._server_socket_path:
+                try:
+                    os.unlink(self._server_socket_path)
+                except OSError:
+                    pass
+                self._server_socket_path = None
+            Gtk.Application.do_shutdown(self)
+
+        def _build_window(self, present: bool = True) -> None:
+            window = Gtk.ApplicationWindow(application=self)
+            window.set_title(APP_NAME)
+            window.set_decorated(False)
+            window.set_resizable(False)
+            window.add_css_class("qn-window")
+            self.window = window
+
+            outer = Gtk.Box()
+            outer.add_css_class("qn-outer")
+            outer.set_halign(Gtk.Align.CENTER)
+            outer.set_valign(Gtk.Align.CENTER)
+            window.set_child(outer)
+
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+            card.add_css_class("qn-card")
+            card.set_size_request(self.config.width, -1)
+            self.card = card
+            outer.append(card)
+
+            # Header: icon + name + format badge + settings button
+            header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
+            header.set_valign(Gtk.Align.CENTER)
+
+            image = Gtk.Image.new_from_icon_name("accessories-text-editor-symbolic")
+            image.add_css_class("qn-app-icon")
+            image.set_pixel_size(20)
+            image.set_valign(Gtk.Align.CENTER)
+
+            title = Gtk.Label(label=APP_NAME)
+            title.add_css_class("qn-title")
+            title.set_halign(Gtk.Align.START)
+
+            spacer = Gtk.Box()
+            spacer.set_hexpand(True)
+
+            badge = Gtk.Label(label="MARKDOWN")
+            badge.add_css_class("qn-badge")
+            badge.set_valign(Gtk.Align.CENTER)
+            badge.set_tooltip_text("Saved as a Markdown (.md) file")
+
+            btn_settings = Gtk.Button()
+            btn_settings.set_icon_name("preferences-system-symbolic")
+            btn_settings.add_css_class("qn-icon-btn")
+            btn_settings.set_tooltip_text("Preferences & Settings")
+            btn_settings.connect("clicked", self._open_preferences)
+
+            header.append(image)
+            header.append(title)
+            header.append(spacer)
+            header.append(badge)
+            header.append(btn_settings)
+            card.append(header)
+
+            # Input field
+            field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            field.add_css_class("qn-field")
+            self.field = field
+
+            entry = Gtk.Entry()
+            entry.add_css_class("qn-entry")
+            entry.set_has_frame(False)
+            entry.set_hexpand(True)
+            entry.set_placeholder_text("Write a note…")
+            entry.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
+            entry.set_tooltip_text("Press Enter to save, Escape to cancel")
+            entry.update_property([Gtk.AccessibleProperty.LABEL], ["Note text"])
+            entry.connect("activate", self._on_entry_activate)
+            entry.connect("changed", self._on_entry_changed)
+            self.entry = entry
+            field.append(entry)
+            card.append(field)
+
+            focus_controller = Gtk.EventControllerFocus()
+            focus_controller.connect("enter", lambda *_: field.add_css_class("focused"))
+            focus_controller.connect("leave", lambda *_: field.remove_css_class("focused"))
+            entry.add_controller(focus_controller)
+
+            # Status / error message
+            status = Gtk.Label()
+            status.add_css_class("qn-status")
+            status.set_wrap(True)
+            status.set_xalign(0.0)
+            status.set_max_width_chars(56)
+            status.set_visible(False)
+            self.status_label = status
+            card.append(status)
+
+            # Footer: destination folder + key hints
+            footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            footer.set_valign(Gtk.Align.CENTER)
+
+            folder_icon = Gtk.Image.new_from_icon_name("folder-symbolic")
+            folder_icon.add_css_class("qn-folder-icon")
+            folder_icon.set_pixel_size(14)
+            folder_icon.set_valign(Gtk.Align.CENTER)
+
+            notes_display = _display_path(self.config.notes_dir)
+            path_label = Gtk.Label(label=notes_display)
+            path_label.add_css_class("qn-path")
+            path_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            path_label.set_hexpand(True)
+            path_label.set_halign(Gtk.Align.START)
+            path_label.set_tooltip_text(str(self.config.notes_dir))
+            self.path_label = path_label
+
+            hints = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            hints.set_valign(Gtk.Align.CENTER)
+
+            save_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+            save_key = Gtk.Label(label="Enter")
+            save_key.add_css_class("qn-key")
+            save_text = Gtk.Label(label="save")
+            save_text.add_css_class("qn-hint")
+            save_hint.append(save_key)
+            save_hint.append(save_text)
+
+            cancel_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+            cancel_key = Gtk.Label(label="Esc")
+            cancel_key.add_css_class("qn-key")
+            cancel_text = Gtk.Label(label="cancel")
+            cancel_text.add_css_class("qn-hint")
+            cancel_hint.append(cancel_key)
+            cancel_hint.append(cancel_text)
+
+            hints.append(save_hint)
+            hints.append(cancel_hint)
+
+            footer.append(folder_icon)
+            footer.append(path_label)
+            footer.append(hints)
+            card.append(footer)
+
+            key_controller = Gtk.EventControllerKey()
+            key_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            key_controller.connect("key-pressed", self._on_key_pressed)
+            window.add_controller(key_controller)
+
+            window.connect("notify::is-active", self._on_active_changed)
+            window.connect("close-request", self._on_close_request)
+            window.connect("destroy", self._on_destroy)
+
+            if _LAYER_SHELL is not None:
+                try:
+                    if _LAYER_SHELL.is_supported():
+                        _LAYER_SHELL.init_for_window(window)
+                        _LAYER_SHELL.set_namespace(window, "quicknote")
+                        _LAYER_SHELL.set_layer(window, _LAYER_SHELL.Layer.OVERLAY)
+                        _LAYER_SHELL.set_keyboard_mode(window, _LAYER_SHELL.KeyboardMode.EXCLUSIVE)
+                        self._layer_shell_active = True
+                        _debug("layer shell enabled")
+                except Exception as exc:
+                    _debug(f"layer shell setup failed: {exc}")
+
+            window.set_default_size(self.config.width + 2 * CARD_MARGIN, -1)
+
+            if present:
+                window.present()
+                entry.grab_focus()
+            elif self._daemon:
+                # Pre-realize surface & renderer so even the first Ctrl+Space is instant
+                window.realize()
+
+        def _open_preferences(self, _btn) -> None:
+            prefs = PreferencesDialog(self)
+            prefs.present()
+
+        def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
+            if keyval == Gdk.KEY_Escape:
+                self._cancel()
+                return True
+            return False
+
+        def _on_entry_changed(self, _entry) -> None:
+            if self.status_label is not None and self.status_label.get_visible():
+                self._set_status("", "")
+
+        def _on_entry_activate(self, entry: Gtk.Entry) -> None:
+            if self._saving:
+                return
+            text = entry.get_text()
+            if not text.strip():
+                self._set_status("Type a note first.", "hint")
+                return
+
+            self._saving = True
+            try:
+                saved_path = save_note(self.config.notes_dir, text)
+            except Exception as exc:
+                self._saving = False
+                reason = getattr(exc, "strerror", None) or str(exc)
+                self._set_status(
+                    f"Couldn't save note: {reason}. Check {_display_path(self.config.notes_dir)}.",
+                    "error",
+                )
+                _debug(f"save failed: {exc!r}")
+                return
+
+            _debug(f"saved note: {saved_path}")
+            self._dismiss_window()
+            if self.config.notify:
+                notify_saved(saved_path)
+
+        def _on_active_changed(self, window: Gtk.Window, _pspec) -> None:
+            active = window.is_active()
+            _debug(f"is-active -> {active} (prefs_open={self._prefs_open})")
+            if active:
+                self._was_active = True
+            elif (
+                self._was_active
+                and self.config.close_on_blur
+                and not self._saving
+                and not self._prefs_open
+                and window.get_visible()
+            ):
+                _debug("closing after focus loss")
+                self._dismiss_window()
+
+        def _on_close_request(self, _window) -> bool:
+            if self._daemon:
+                self._dismiss_window()
+                return True
+            return False
+
+        def _on_destroy(self, _window) -> None:
+            self.window = None
+            self.entry = None
+            self.field = None
+            self.status_label = None
+            self.path_label = None
+            self.card = None
+
+        def _set_status(self, message: str, kind: str) -> None:
+            status = self.status_label
+            field = self.field
+            if status is None:
+                return
+            if not message:
+                status.set_visible(False)
+                status.set_text("")
+                status.remove_css_class("error")
+                status.remove_css_class("hint")
+                if field is not None:
+                    field.remove_css_class("error")
+                return
+            status.set_text(message)
+            status.remove_css_class("error")
+            status.remove_css_class("hint")
+            status.add_css_class(kind)
+            status.set_visible(True)
+            if field is not None:
+                field.remove_css_class("error")
+                if kind == "error":
+                    field.add_css_class("error")
+
+        def _cancel(self) -> None:
+            _debug("cancelled")
+            self._dismiss_window()
+
+    return PreferencesDialog, QuickNoteApplication
+
+
+def _print_version() -> None:
+    print(f"{APP_NAME} {VERSION}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv if argv is None else argv)
+    args = argv[1:]
+
+    if "--version" in args or "-V" in args:
+        _print_version()
+        return 0
+    if "--help" in args or "-h" in args:
+        cfg_path = default_config_path()
+        print(
+            f"{APP_NAME} {VERSION} — quick Markdown note capture\n\n"
+            "Usage: quicknote [--daemon] [--quit] [--no-daemon] [--version] [--help]\n\n"
+            "Press Ctrl+Space (installed shortcut) to open the popup,\n"
+            "type a note and press Enter to save. Escape cancels.\n"
+            "Click the gear icon in the header to open Preferences.\n\n"
+            "Options:\n"
+            "  --daemon     Run in background for instant popup activation\n"
+            "  --quit       Stop a running background daemon\n"
+            "  --no-daemon  Bypass any running daemon and launch a standalone window\n\n"
+            f"Config: {cfg_path}\n"
+            f"Notes:  {_display_path(load_config(cfg_path).notes_dir)}"
+        )
+        return 0
+
+    if "--quit" in args:
+        stopped = try_wake_daemon("quit")
+        _debug(f"quit daemon -> {stopped}")
+        return 0
+
+    daemon_mode = "--daemon" in args or "--gapplication-service" in args
+    no_daemon = (
+        "--no-daemon" in args
+        or "--once" in args
+        or os.environ.get("QUICKNOTE_NO_DAEMON") in {"1", "true", "yes"}
+    )
+
+    # Fast path: wake an already-running background daemon before importing GTK
+    if not daemon_mode and not no_daemon:
+        if try_wake_daemon("show"):
+            _debug("woke running daemon via unix socket")
+            return 0
+
+    config = load_config()
+    _, QuickNoteApplication = _create_ui_classes()
+
+    # Keep isolated custom-HOME / custom-config runs from colliding with a user daemon on D-Bus
+    non_unique = no_daemon or bool(os.environ.get("QUICKNOTE_CONFIG"))
+    if not daemon_mode and not non_unique:
+        try:
+            import pwd
+
+            real_home = os.path.abspath(pwd.getpwuid(os.getuid()).pw_dir)
+        except Exception:
+            real_home = os.path.abspath(os.path.expanduser("~"))
+        cur_home = os.path.abspath(os.path.expanduser("~"))
+        if cur_home != real_home:
+            non_unique = True
+        else:
+            xdg_cfg = os.environ.get("XDG_CONFIG_HOME")
+            if xdg_cfg and os.path.abspath(xdg_cfg) != os.path.join(real_home, ".config"):
+                non_unique = True
+
+    app = QuickNoteApplication(config, daemon=daemon_mode, non_unique=non_unique)
+    return app.run([argv[0]])
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
