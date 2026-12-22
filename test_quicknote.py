@@ -97,6 +97,43 @@ class TestQuickNote(unittest.TestCase):
         self.assertIn("#a882ff", css)
         self.assertIn("#7f6df2", css)
         self.assertIn("#1e1e1e", css)
+        # Window chrome explicitly cleared
+        window_block = css.split("window.qn-window {", 1)[1].split("}", 1)[0]
+        self.assertIn("border: none;", window_block)
+        self.assertIn("box-shadow: none;", window_block)
+        self.assertIn("outline: none;", window_block)
+
+    def test_preferences_dialog_frameless_and_escape(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        PreferencesDialog, QuickNoteApplication = quicknote._create_ui_classes()
+        app = QuickNoteApplication(quicknote.Config(notes_dir=Path("/tmp")), non_unique=True)
+        prefs = PreferencesDialog(app)
+        try:
+            self.assertFalse(prefs.get_decorated())
+            self.assertFalse(prefs.get_deletable())
+            self.assertFalse(prefs.get_resizable())
+            self.assertIn("qn-window", prefs.get_css_classes())
+
+            controllers = prefs.observe_controllers()
+            has_capture_key_ctrl = any(
+                isinstance(controllers.get_item(i), quicknote.Gtk.EventControllerKey)
+                and controllers.get_item(i).get_propagation_phase()
+                == quicknote.Gtk.PropagationPhase.CAPTURE
+                for i in range(controllers.get_n_items())
+            )
+            self.assertTrue(has_capture_key_ctrl)
+
+            app._prefs_dialog = prefs
+            self.assertTrue(app._prefs_open)
+            handled = prefs._on_key_pressed(None, quicknote.Gdk.KEY_Escape, 0, 0)
+            self.assertTrue(handled)
+            self.assertFalse(app._prefs_open)
+            self.assertIsNone(app._prefs_dialog)
+        finally:
+            prefs.destroy()
 
     def test_daemon_socket_ipc(self):
         with tempfile.TemporaryDirectory() as tmpdir:

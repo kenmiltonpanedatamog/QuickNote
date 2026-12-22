@@ -457,6 +457,9 @@ def build_css(config: Config) -> str:
 window.qn-window {{
     background-color: transparent;
     background-image: none;
+    border: none;
+    box-shadow: none;
+    outline: none;
 }}
 
 .qn-outer {{
@@ -685,16 +688,35 @@ def _create_ui_classes():
 
     class PreferencesDialog(Gtk.Window):
         def __init__(self, parent_app: QuickNoteApplication):
-            super().__init__()
+            if parent_app.get_is_registered():
+                super().__init__(application=parent_app)
+            else:
+                super().__init__()
             self.app = parent_app
+            self._cleaned_up = False
             self.app._prefs_open = True
             self.set_title("QuickNote Preferences")
-            self.set_default_size(440, -1)
-            self.set_modal(True)
-            if self.app.window is not None:
-                self.set_transient_for(self.app.window)
+            self.set_decorated(False)
+            self.set_deletable(False)
             self.set_resizable(False)
             self.add_css_class("qn-window")
+
+            layer_shell_prefs = False
+            if self.app._layer_shell_active and _LAYER_SHELL is not None:
+                try:
+                    _LAYER_SHELL.init_for_window(self)
+                    _LAYER_SHELL.set_namespace(self, "quicknote-prefs")
+                    _LAYER_SHELL.set_layer(self, _LAYER_SHELL.Layer.OVERLAY)
+                    _LAYER_SHELL.set_keyboard_mode(self, _LAYER_SHELL.KeyboardMode.EXCLUSIVE)
+                    layer_shell_prefs = True
+                    _debug("layer shell enabled for preferences")
+                except Exception as exc:
+                    _debug(f"layer shell setup failed for preferences: {exc}")
+
+            if not layer_shell_prefs:
+                self.set_modal(True)
+                if self.app.window is not None:
+                    self.set_transient_for(self.app.window)
 
             outer = Gtk.Box()
             outer.add_css_class("qn-outer")
@@ -704,6 +726,7 @@ def _create_ui_classes():
 
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
             card.add_css_class("qn-prefs-card")
+            card.set_size_request(400, -1)
             outer.append(card)
 
             # Header
@@ -766,30 +789,48 @@ def _create_ui_classes():
 
             card.append(grid)
 
-            # Buttons
+            # Buttons / Footer
             btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            btn_box.set_halign(Gtk.Align.END)
+            btn_box.set_halign(Gtk.Align.FILL)
+            btn_box.set_valign(Gtk.Align.CENTER)
+
+            close_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+            close_hint.set_valign(Gtk.Align.CENTER)
+            close_key = Gtk.Label(label="Esc")
+            close_key.add_css_class("qn-key")
+            close_text = Gtk.Label(label="close")
+            close_text.add_css_class("qn-hint")
+            close_hint.append(close_key)
+            close_hint.append(close_text)
+
+            btn_spacer = Gtk.Box()
+            btn_spacer.set_hexpand(True)
 
             btn_cancel = Gtk.Button(label="Cancel")
-            btn_cancel.connect("clicked", lambda *_: self.close())
+            btn_cancel.connect("clicked", lambda *_: self._dismiss())
 
             btn_save = Gtk.Button(label="Save & Apply")
             btn_save.add_css_class("suggested-action")
             btn_save.connect("clicked", self._on_save_clicked)
 
+            btn_box.append(close_hint)
+            btn_box.append(btn_spacer)
             btn_box.append(btn_cancel)
             btn_box.append(btn_save)
             card.append(btn_box)
 
             key_ctrl = Gtk.EventControllerKey()
+            key_ctrl.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
             key_ctrl.connect("key-pressed", self._on_key_pressed)
             self.add_controller(key_ctrl)
 
+            self.set_default_size(400 + 2 * CARD_MARGIN, -1)
+            self.connect("close-request", self._on_close_request)
             self.connect("destroy", self._on_destroy)
 
         def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
             if keyval == Gdk.KEY_Escape:
-                self.close()
+                self._dismiss()
                 return True
             return False
 
@@ -816,10 +857,37 @@ def _create_ui_classes():
 
             save_config_file(new_config, raw_notes_dir_str=raw_dir)
             self.app.update_config(new_config)
+            self._dismiss()
+
+        def _cleanup(self) -> None:
+            if self._cleaned_up:
+                return
+            self._cleaned_up = True
+            self.app._prefs_open = False
+            if self.app._prefs_dialog is self:
+                self.app._prefs_dialog = None
+            if self.app.window is not None and self.app.window.get_visible():
+                if self.app._layer_shell_active and _LAYER_SHELL is not None:
+                    try:
+                        _LAYER_SHELL.set_keyboard_mode(
+                            self.app.window, _LAYER_SHELL.KeyboardMode.EXCLUSIVE
+                        )
+                    except Exception as exc:
+                        _debug(f"layer shell keyboard restore failed: {exc}")
+                self.app.window.present()
+                if self.app.entry is not None:
+                    self.app.entry.grab_focus()
+
+        def _dismiss(self) -> None:
+            self._cleanup()
             self.close()
 
+        def _on_close_request(self, _window) -> bool:
+            self._cleanup()
+            return False
+
         def _on_destroy(self, _window) -> None:
-            self.app._prefs_open = False
+            self._cleanup()
 
     class QuickNoteApplication(Gtk.Application):
         def __init__(self, config: Config, daemon: bool = False, non_unique: bool = False):
@@ -843,6 +911,7 @@ def _create_ui_classes():
             self._saving = False
             self._was_active = False
             self._prefs_open = False
+            self._prefs_dialog: PreferencesDialog | None = None
             self._layer_shell_active = False
             self._css_provider: Gtk.CssProvider | None = None
             self._server_socket = None
@@ -1015,6 +1084,9 @@ def _create_ui_classes():
 
         def _present_window(self, activation_token: str | None = None) -> None:
             self._reload_config_if_changed()
+            if self._prefs_dialog is not None and self._prefs_dialog.get_visible():
+                self._prefs_dialog.present()
+                return
             if self.window is None:
                 self._build_window(present=False)
             assert self.window is not None
@@ -1036,6 +1108,8 @@ def _create_ui_classes():
         def _dismiss_window(self) -> None:
             if self.window is None:
                 return
+            prefs = self._prefs_dialog
+            self._prefs_dialog = None
             if self._daemon:
                 self._was_active = False
                 self._saving = False
@@ -1045,6 +1119,8 @@ def _create_ui_classes():
                 self.window.set_visible(False)
             else:
                 self.window.close()
+            if prefs is not None:
+                prefs.close()
 
         def do_shutdown(self) -> None:
             if self._socket_watch_id is not None:
@@ -1231,7 +1307,16 @@ def _create_ui_classes():
                 window.realize()
 
         def _open_preferences(self, _btn) -> None:
+            if self._prefs_dialog is not None:
+                self._prefs_dialog.present()
+                return
+            if self._layer_shell_active and _LAYER_SHELL is not None and self.window is not None:
+                try:
+                    _LAYER_SHELL.set_keyboard_mode(self.window, _LAYER_SHELL.KeyboardMode.NONE)
+                except Exception as exc:
+                    _debug(f"layer shell keyboard release failed: {exc}")
             prefs = PreferencesDialog(self)
+            self._prefs_dialog = prefs
             prefs.present()
 
         def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
