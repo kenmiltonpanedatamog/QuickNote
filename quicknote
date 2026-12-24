@@ -174,7 +174,7 @@ def _ensure_gtk_loaded() -> None:
 # ---------------------------------------------------------------------------
 
 class Config:
-    __slots__ = ("notes_dir", "width", "opacity", "close_on_blur", "notify", "source", "clip_notify")
+    __slots__ = ("notes_dir", "width", "opacity", "close_on_blur", "notify", "source")
 
     def __init__(
         self,
@@ -184,7 +184,6 @@ class Config:
         close_on_blur: bool = True,
         notify: bool = True,
         source: Path | None = None,
-        clip_notify: bool = False,
     ) -> None:
         object.__setattr__(self, "notes_dir", notes_dir)
         object.__setattr__(self, "width", width)
@@ -192,7 +191,6 @@ class Config:
         object.__setattr__(self, "close_on_blur", close_on_blur)
         object.__setattr__(self, "notify", notify)
         object.__setattr__(self, "source", source)
-        object.__setattr__(self, "clip_notify", clip_notify)
 
     def __setattr__(self, name: str, value: object) -> None:
         raise AttributeError("Config is immutable")
@@ -207,15 +205,13 @@ class Config:
             and self.close_on_blur == other.close_on_blur
             and self.notify == other.notify
             and self.source == other.source
-            and self.clip_notify == other.clip_notify
         )
 
     def __repr__(self) -> str:
         return (
             f"Config(notes_dir={self.notes_dir!r}, width={self.width!r}, "
             f"opacity={self.opacity!r}, close_on_blur={self.close_on_blur!r}, "
-            f"notify={self.notify!r}, source={self.source!r}, "
-            f"clip_notify={self.clip_notify!r})"
+            f"notify={self.notify!r}, source={self.source!r})"
         )
 
 
@@ -281,7 +277,6 @@ def load_config(path: Path | None = None) -> Config:
     opacity = DEFAULT_OPACITY
     close_on_blur = True
     notify = True
-    clip_notify = False
 
     sections: dict[str, dict[str, str]] = {}
     try:
@@ -311,7 +306,6 @@ def load_config(path: Path | None = None) -> Config:
 
     close_on_blur = _as_bool(general.get("close_on_blur", "true"), True)
     notify = _as_bool(general.get("notify", "true"), True)
-    clip_notify = _as_bool(general.get("clip_notify", "false"), False)
 
     return Config(
         notes_dir=notes_dir,
@@ -320,7 +314,6 @@ def load_config(path: Path | None = None) -> Config:
         close_on_blur=close_on_blur,
         notify=notify,
         source=config_file,
-        clip_notify=clip_notify,
     )
 
 
@@ -346,7 +339,6 @@ def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> No
     parser.set("general", "notes_dir", notes_str)
     parser.set("general", "close_on_blur", "true" if config.close_on_blur else "false")
     parser.set("general", "notify", "true" if config.notify else "false")
-    parser.set("general", "clip_notify", "true" if config.clip_notify else "false")
 
     parser.set("appearance", "width", str(config.width))
     parser.set("appearance", "opacity", f"{config.opacity:.2f}")
