@@ -7,7 +7,7 @@
 **Capture Markdown notes in a second — from anywhere on Linux.**
 
 ![Platform](https://img.shields.io/badge/Linux-Wayland%20%26%20X11-8a5cf5?style=flat-square&logo=linux&logoColor=white)
-![Theme](https://img.shields.io/badge/Theme-Obsidian%20Dark-26262c?style=flat-square)
+![Themes](https://img.shields.io/badge/Themes-4%20Built--in-26262c?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-a882ff?style=flat-square)
 
 <br />
@@ -27,19 +27,20 @@
 <br />
 
 1. Press **`Ctrl + Space`** from any app to open QuickNote.
-2. Type your note and press **`Enter`** to save it as a `.md` file.
+2. Type a quick thought (or press **`Shift + Enter`** for multi-line checklists and snippets) and press **`Enter`** to save.
 3. Press **`Esc`** (or click outside) to close without saving.
 
-Every note is saved with the date and a short title — like `2026-12-22_143015_weekend-hike-ideas.md` — so it drops neatly into your notes folder or directly into your **Obsidian** vault inbox.
+By default, notes are appended as timestamped bullets (`- 14:30 ...`) to today's daily note — like `2026-12-25.md` — ready for **Obsidian Daily Notes**. Press **`Ctrl + D`** (or click the **DAILY** badge) anytime to save a note as its own `.md` file instead.
 
 ---
 
 ## Highlights
 
 - **Opens instantly** — Runs quietly in the background using very little memory, so the popup appears the moment you hit `Ctrl + Space`.
-- **Obsidian-inspired design** — Clean dark charcoal card with soft violet accents that feels right at home next to Obsidian.
+- **Daily Notes or individual files** — Appends timestamped bullets to `YYYY-MM-DD.md` by default, or switch to **New File** mode with `Ctrl + D` using custom filename patterns and templates.
+- **Multi-line ready** — Starts as a sleek single line and grows smoothly as you press `Shift + Enter` for lists, links, or pasted notes.
+- **Four built-in themes** — Switch between **Obsidian Dark**, **Light**, **Catppuccin Mocha**, and **System / Adwaita** right from Preferences.
 - **No clutter, no lock-in** — Saves plain Markdown files straight to any folder on your computer.
-- **Easy to customize** — Adjust your notes folder, window width, transparency, and notifications right from the app.
 
 ---
 
@@ -125,7 +126,11 @@ Click the **settings icon** in the top-right corner of QuickNote to change how i
 
 | Option | What it does |
 | --- | --- |
-| **Notes Folder** | Choose where `.md` notes are saved (e.g. `~/Documents/QuickNotes` or your Obsidian inbox) |
+| **Notes Folder** | Choose where `.md` notes are saved using the text box or the native folder picker button |
+| **Daily Note Mode** | Append timestamped bullets to `YYYY-MM-DD.md` by default (toggle on the fly with `Ctrl + D`) |
+| **Filename Pattern** | Customize filenames in New File mode using `{date}`, `{time}`, `{timestamp}`, `{slug}`, etc. |
+| **Note Template** | Optional template for New File mode (e.g. YAML frontmatter with `{datetime}`, `{title}`, `{content}`) |
+| **Theme** | Pick from **Obsidian Dark**, **Light**, **Catppuccin Mocha**, or **System / Adwaita** |
 | **Card Width** | Make the popup narrower or wider (`380px` – `900px`) |
 | **Opacity** | Adjust how translucent or solid the card looks (`0.45` – `1.00`) |
 | **Close on Blur** | Automatically close the popup when you click outside it |
