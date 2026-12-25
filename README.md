@@ -8,7 +8,6 @@
 
 ![Platform Linux](https://img.shields.io/badge/Linux-Wayland%20%26%20X11-8a5cf5?style=flat-square&logo=linux&logoColor=white)
 ![Platform Windows](https://img.shields.io/badge/Windows-10%20%26%2011-0078d4?style=flat-square&logo=windows&logoColor=white)
-![Themes](https://img.shields.io/badge/Themes-4%20Built--in-26262c?style=flat-square)
 ![License](https://img.shields.io/badge/License-MIT-a882ff?style=flat-square)
 
 <br />
