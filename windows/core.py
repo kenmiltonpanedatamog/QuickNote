@@ -20,7 +20,7 @@ from pathlib import Path
 
 APP_ID = "net.local.quicknote"
 APP_NAME = "QuickNote"
-VERSION = "1.2.0"
+VERSION = "1.0.0"
 
 DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
 DEFAULT_WIDTH = 520

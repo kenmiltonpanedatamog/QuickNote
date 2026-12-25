@@ -6,7 +6,6 @@
 
 **Capture Markdown notes in a second — from anywhere on Linux or Windows.**
 
-[![Latest Release](https://img.shields.io/github/v/release/kenmiltonpanedatamog/QuickNote?style=flat-square&color=8a5cf5)](https://github.com/kenmiltonpanedatamog/QuickNote/releases/latest)
 ![Platform Linux](https://img.shields.io/badge/Linux-Wayland%20%26%20X11-8a5cf5?style=flat-square&logo=linux&logoColor=white)
 ![Platform Windows](https://img.shields.io/badge/Windows-10%20%26%2011-0078d4?style=flat-square&logo=windows&logoColor=white)
 ![Themes](https://img.shields.io/badge/Themes-4%20Built--in-26262c?style=flat-square)
@@ -92,8 +91,6 @@ git clone https://github.com/kenmiltonpanedatamog/QuickNote.git
 cd QuickNote
 ./install.sh
 ```
-
-> Prefer a tarball? Download `QuickNote-linux-*.tar.gz` from [GitHub Releases](https://github.com/kenmiltonpanedatamog/QuickNote/releases/latest), extract it, and run `./install.sh`.
 
 On **KDE Plasma**, the `Ctrl + Space` shortcut is set up for you automatically.
 
