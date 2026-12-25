@@ -19,9 +19,239 @@ VERSION = "1.2.0"
 DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
 DEFAULT_WIDTH = 520
 DEFAULT_OPACITY = 0.88
+DEFAULT_THEME = "obsidian"
+DEFAULT_FILENAME_PATTERN = "{date}_{time}_{slug}.md"
+DEFAULT_NOTE_TEMPLATE = ""
 CARD_MARGIN = 20
 MIN_WIDTH, MAX_WIDTH = 380, 900
 MIN_OPACITY, MAX_OPACITY = 0.45, 1.0
+
+THEMES: dict[str, dict[str, str]] = {
+    "obsidian": {
+        "label": "Obsidian Dark",
+        "card_bg_rgb": "30, 30, 30",
+        "card_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.065), rgba(255, 255, 255, 0.0) 38%)",
+        "card_border": "rgba(168, 130, 255, 0.22)",
+        "card_shadow": "0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38)",
+        "fg": "#dcddde",
+        "accent": "#a882ff",
+        "title_fg": "#ececef",
+        "badge_fg": "#d4c2ff",
+        "badge_bg": "rgba(138, 92, 245, 0.16)",
+        "badge_border": "rgba(168, 130, 255, 0.34)",
+        "icon_btn_fg": "rgba(179, 179, 179, 0.82)",
+        "icon_btn_active_bg": "rgba(138, 92, 245, 0.24)",
+        "field_bg": "rgba(18, 18, 22, 0.62)",
+        "field_border": "rgba(255, 255, 255, 0.09)",
+        "field_shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.26)",
+        "field_focus_bg": "rgba(20, 18, 26, 0.76)",
+        "field_focus_border": "rgba(168, 130, 255, 0.72)",
+        "field_focus_ring": "rgba(138, 92, 245, 0.18)",
+        "field_error_border": "rgba(251, 113, 133, 0.75)",
+        "field_error_ring": "rgba(244, 63, 94, 0.16)",
+        "selection_bg": "rgba(138, 92, 245, 0.38)",
+        "selection_fg": "#ffffff",
+        "placeholder_fg": "rgba(153, 153, 153, 0.72)",
+        "folder_icon_fg": "rgba(168, 130, 255, 0.80)",
+        "path_fg": "rgba(179, 179, 179, 0.92)",
+        "hint_fg": "rgba(153, 153, 153, 0.86)",
+        "key_bg": "rgba(138, 92, 245, 0.10)",
+        "key_border": "rgba(168, 130, 255, 0.22)",
+        "status_error_fg": "#fecdd3",
+        "status_error_bg": "rgba(244, 63, 94, 0.14)",
+        "status_error_border": "rgba(251, 113, 133, 0.30)",
+        "status_hint_fg": "#fde68a",
+        "status_hint_bg": "rgba(234, 179, 8, 0.10)",
+        "status_hint_border": "rgba(250, 204, 21, 0.24)",
+        "prefs_bg": "#1e1e1e",
+        "prefs_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%)",
+        "prefs_border": "rgba(168, 130, 255, 0.24)",
+        "prefs_label_fg": "#b8b8c0",
+        "prefs_input_bg": "#161618",
+        "prefs_input_border": "#36363c",
+        "prefs_focus_ring": "rgba(138, 92, 245, 0.22)",
+        "switch_bg": "#2e2e34",
+        "switch_border": "#3f3f46",
+        "switch_checked_bg": "#8a5cf5",
+        "btn_bg": "#2a2a2f",
+        "btn_border": "#3b3b42",
+        "btn_hover_bg": "#34343b",
+        "btn_hover_border": "rgba(168, 130, 255, 0.40)",
+        "suggested_bg": "#7f6df2",
+        "suggested_fg": "#ffffff",
+        "suggested_border": "#9b87ff",
+        "suggested_hover_bg": "#8a5cf5",
+        "suggested_active_bg": "#6d5ce7",
+    },
+    "light": {
+        "label": "Light",
+        "card_bg_rgb": "250, 250, 252",
+        "card_grad": "linear-gradient(180deg, rgba(124, 58, 237, 0.05), rgba(255, 255, 255, 0.0) 38%)",
+        "card_border": "rgba(124, 58, 237, 0.20)",
+        "card_shadow": "0 10px 24px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.10)",
+        "fg": "#1e1e24",
+        "accent": "#7c3aed",
+        "title_fg": "#1e1e24",
+        "badge_fg": "#6d28d9",
+        "badge_bg": "rgba(124, 58, 237, 0.10)",
+        "badge_border": "rgba(124, 58, 237, 0.28)",
+        "icon_btn_fg": "rgba(75, 75, 90, 0.82)",
+        "icon_btn_active_bg": "rgba(124, 58, 237, 0.18)",
+        "field_bg": "#ffffff",
+        "field_border": "rgba(30, 30, 36, 0.14)",
+        "field_shadow": "inset 0 1px 2px rgba(15, 23, 42, 0.06)",
+        "field_focus_bg": "#ffffff",
+        "field_focus_border": "rgba(124, 58, 237, 0.72)",
+        "field_focus_ring": "rgba(124, 58, 237, 0.16)",
+        "field_error_border": "rgba(225, 29, 72, 0.75)",
+        "field_error_ring": "rgba(225, 29, 72, 0.14)",
+        "selection_bg": "rgba(124, 58, 237, 0.25)",
+        "selection_fg": "#1e1e24",
+        "placeholder_fg": "rgba(100, 100, 118, 0.78)",
+        "folder_icon_fg": "rgba(124, 58, 237, 0.85)",
+        "path_fg": "rgba(71, 71, 86, 0.92)",
+        "hint_fg": "rgba(100, 100, 118, 0.88)",
+        "key_bg": "rgba(124, 58, 237, 0.08)",
+        "key_border": "rgba(124, 58, 237, 0.24)",
+        "status_error_fg": "#9f1239",
+        "status_error_bg": "rgba(225, 29, 72, 0.10)",
+        "status_error_border": "rgba(225, 29, 72, 0.28)",
+        "status_hint_fg": "#854d0e",
+        "status_hint_bg": "rgba(234, 179, 8, 0.14)",
+        "status_hint_border": "rgba(202, 138, 4, 0.30)",
+        "prefs_bg": "#fafafc",
+        "prefs_grad": "linear-gradient(180deg, rgba(124, 58, 237, 0.04), rgba(255, 255, 255, 0.0) 32%)",
+        "prefs_border": "rgba(124, 58, 237, 0.20)",
+        "prefs_label_fg": "#4a4a5a",
+        "prefs_input_bg": "#f4f4f8",
+        "prefs_input_border": "#d4d4df",
+        "prefs_focus_ring": "rgba(124, 58, 237, 0.20)",
+        "switch_bg": "#d4d4df",
+        "switch_border": "#c0c0cf",
+        "switch_checked_bg": "#7c3aed",
+        "btn_bg": "#f4f4f8",
+        "btn_border": "#d4d4df",
+        "btn_hover_bg": "#eaeaf2",
+        "btn_hover_border": "rgba(124, 58, 237, 0.40)",
+        "suggested_bg": "#7c3aed",
+        "suggested_fg": "#ffffff",
+        "suggested_border": "#6d28d9",
+        "suggested_hover_bg": "#6d28d9",
+        "suggested_active_bg": "#5b21b6",
+    },
+    "catppuccin": {
+        "label": "Catppuccin Mocha",
+        "card_bg_rgb": "30, 30, 46",
+        "card_grad": "linear-gradient(180deg, rgba(203, 166, 247, 0.07), rgba(30, 30, 46, 0.0) 38%)",
+        "card_border": "rgba(203, 166, 247, 0.24)",
+        "card_shadow": "0 10px 24px rgba(17, 17, 27, 0.60), 0 2px 6px rgba(17, 17, 27, 0.42)",
+        "fg": "#cdd6f4",
+        "accent": "#cba6f7",
+        "title_fg": "#cdd6f4",
+        "badge_fg": "#b4befe",
+        "badge_bg": "rgba(203, 166, 247, 0.16)",
+        "badge_border": "rgba(203, 166, 247, 0.34)",
+        "icon_btn_fg": "rgba(166, 173, 200, 0.85)",
+        "icon_btn_active_bg": "rgba(203, 166, 247, 0.24)",
+        "field_bg": "rgba(24, 24, 37, 0.72)",
+        "field_border": "rgba(180, 190, 254, 0.14)",
+        "field_shadow": "inset 0 1px 2px rgba(17, 17, 27, 0.32)",
+        "field_focus_bg": "rgba(24, 24, 37, 0.88)",
+        "field_focus_border": "rgba(203, 166, 247, 0.76)",
+        "field_focus_ring": "rgba(203, 166, 247, 0.18)",
+        "field_error_border": "rgba(243, 139, 168, 0.80)",
+        "field_error_ring": "rgba(243, 139, 168, 0.18)",
+        "selection_bg": "rgba(203, 166, 247, 0.34)",
+        "selection_fg": "#cdd6f4",
+        "placeholder_fg": "rgba(166, 173, 200, 0.70)",
+        "folder_icon_fg": "rgba(180, 190, 254, 0.85)",
+        "path_fg": "#a6adc8",
+        "hint_fg": "rgba(166, 173, 200, 0.86)",
+        "key_bg": "rgba(180, 190, 254, 0.12)",
+        "key_border": "rgba(203, 166, 247, 0.26)",
+        "status_error_fg": "#f38ba8",
+        "status_error_bg": "rgba(243, 139, 168, 0.14)",
+        "status_error_border": "rgba(243, 139, 168, 0.32)",
+        "status_hint_fg": "#f9e2af",
+        "status_hint_bg": "rgba(249, 226, 175, 0.12)",
+        "status_hint_border": "rgba(249, 226, 175, 0.28)",
+        "prefs_bg": "#1e1e2e",
+        "prefs_grad": "linear-gradient(180deg, rgba(203, 166, 247, 0.05), rgba(30, 30, 46, 0.0) 32%)",
+        "prefs_border": "rgba(203, 166, 247, 0.24)",
+        "prefs_label_fg": "#a6adc8",
+        "prefs_input_bg": "#181825",
+        "prefs_input_border": "#45475a",
+        "prefs_focus_ring": "rgba(203, 166, 247, 0.22)",
+        "switch_bg": "#313244",
+        "switch_border": "#45475a",
+        "switch_checked_bg": "#cba6f7",
+        "btn_bg": "#313244",
+        "btn_border": "#45475a",
+        "btn_hover_bg": "#45475a",
+        "btn_hover_border": "rgba(203, 166, 247, 0.44)",
+        "suggested_bg": "#cba6f7",
+        "suggested_fg": "#1e1e2e",
+        "suggested_border": "#b4befe",
+        "suggested_hover_bg": "#b4befe",
+        "suggested_active_bg": "#a683e8",
+    },
+    "adwaita": {
+        "label": "System / Adwaita",
+        "card_bg_rgb": "36, 36, 36",
+        "card_grad": "linear-gradient(180deg, rgba(53, 132, 228, 0.06), rgba(36, 36, 36, 0.0) 38%)",
+        "card_border": "rgba(255, 255, 255, 0.14)",
+        "card_shadow": "0 10px 24px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.36)",
+        "fg": "#deddda",
+        "accent": "#3584e4",
+        "title_fg": "#ffffff",
+        "badge_fg": "#99c1f1",
+        "badge_bg": "rgba(53, 132, 228, 0.18)",
+        "badge_border": "rgba(53, 132, 228, 0.40)",
+        "icon_btn_fg": "rgba(222, 221, 218, 0.80)",
+        "icon_btn_active_bg": "rgba(53, 132, 228, 0.28)",
+        "field_bg": "rgba(48, 48, 48, 0.85)",
+        "field_border": "rgba(255, 255, 255, 0.12)",
+        "field_shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.22)",
+        "field_focus_bg": "#303030",
+        "field_focus_border": "rgba(53, 132, 228, 0.85)",
+        "field_focus_ring": "rgba(53, 132, 228, 0.24)",
+        "field_error_border": "rgba(224, 27, 36, 0.80)",
+        "field_error_ring": "rgba(224, 27, 36, 0.20)",
+        "selection_bg": "rgba(53, 132, 228, 0.42)",
+        "selection_fg": "#ffffff",
+        "placeholder_fg": "rgba(192, 191, 188, 0.72)",
+        "folder_icon_fg": "rgba(98, 160, 234, 0.90)",
+        "path_fg": "rgba(222, 221, 218, 0.88)",
+        "hint_fg": "rgba(192, 191, 188, 0.82)",
+        "key_bg": "rgba(255, 255, 255, 0.08)",
+        "key_border": "rgba(255, 255, 255, 0.18)",
+        "status_error_fg": "#ff7b63",
+        "status_error_bg": "rgba(224, 27, 36, 0.16)",
+        "status_error_border": "rgba(246, 97, 81, 0.34)",
+        "status_hint_fg": "#f8e45c",
+        "status_hint_bg": "rgba(246, 211, 45, 0.12)",
+        "status_hint_border": "rgba(248, 228, 92, 0.28)",
+        "prefs_bg": "#242424",
+        "prefs_grad": "linear-gradient(180deg, rgba(53, 132, 228, 0.05), rgba(36, 36, 36, 0.0) 32%)",
+        "prefs_border": "rgba(255, 255, 255, 0.14)",
+        "prefs_label_fg": "#deddda",
+        "prefs_input_bg": "#303030",
+        "prefs_input_border": "#454545",
+        "prefs_focus_ring": "rgba(53, 132, 228, 0.26)",
+        "switch_bg": "#3d3d3d",
+        "switch_border": "#505050",
+        "switch_checked_bg": "#3584e4",
+        "btn_bg": "#303030",
+        "btn_border": "#454545",
+        "btn_hover_bg": "#3d3d3d",
+        "btn_hover_border": "rgba(53, 132, 228, 0.50)",
+        "suggested_bg": "#3584e4",
+        "suggested_fg": "#ffffff",
+        "suggested_border": "#62a0ea",
+        "suggested_hover_bg": "#4a93eb",
+        "suggested_active_bg": "#1c71d8",
+    },
+}
 
 
 def _debug(message: str) -> None:
@@ -174,7 +404,18 @@ def _ensure_gtk_loaded() -> None:
 # ---------------------------------------------------------------------------
 
 class Config:
-    __slots__ = ("notes_dir", "width", "opacity", "close_on_blur", "notify", "source")
+    __slots__ = (
+        "notes_dir",
+        "width",
+        "opacity",
+        "theme",
+        "close_on_blur",
+        "notify",
+        "daily_note",
+        "filename_pattern",
+        "note_template",
+        "source",
+    )
 
     def __init__(
         self,
@@ -184,12 +425,24 @@ class Config:
         close_on_blur: bool = True,
         notify: bool = True,
         source: Path | None = None,
+        theme: str = DEFAULT_THEME,
+        daily_note: bool = True,
+        filename_pattern: str = DEFAULT_FILENAME_PATTERN,
+        note_template: str = DEFAULT_NOTE_TEMPLATE,
     ) -> None:
         object.__setattr__(self, "notes_dir", notes_dir)
         object.__setattr__(self, "width", width)
         object.__setattr__(self, "opacity", opacity)
+        object.__setattr__(self, "theme", theme)
         object.__setattr__(self, "close_on_blur", close_on_blur)
         object.__setattr__(self, "notify", notify)
+        object.__setattr__(self, "daily_note", daily_note)
+        object.__setattr__(self, "filename_pattern", filename_pattern or DEFAULT_FILENAME_PATTERN)
+        object.__setattr__(
+            self,
+            "note_template",
+            note_template if note_template is not None else DEFAULT_NOTE_TEMPLATE,
+        )
         object.__setattr__(self, "source", source)
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -202,16 +455,22 @@ class Config:
             self.notes_dir == other.notes_dir
             and self.width == other.width
             and self.opacity == other.opacity
+            and self.theme == other.theme
             and self.close_on_blur == other.close_on_blur
             and self.notify == other.notify
+            and self.daily_note == other.daily_note
+            and self.filename_pattern == other.filename_pattern
+            and self.note_template == other.note_template
             and self.source == other.source
         )
 
     def __repr__(self) -> str:
         return (
             f"Config(notes_dir={self.notes_dir!r}, width={self.width!r}, "
-            f"opacity={self.opacity!r}, close_on_blur={self.close_on_blur!r}, "
-            f"notify={self.notify!r}, source={self.source!r})"
+            f"opacity={self.opacity!r}, theme={self.theme!r}, "
+            f"close_on_blur={self.close_on_blur!r}, notify={self.notify!r}, "
+            f"daily_note={self.daily_note!r}, filename_pattern={self.filename_pattern!r}, "
+            f"note_template={self.note_template!r}, source={self.source!r})"
         )
 
 
@@ -270,6 +529,14 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
     return sections
 
 
+def _escape_template(template: str) -> str:
+    return template.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
+
+
+def _unescape_template(template: str) -> str:
+    return template.replace("\\n", "\n")
+
+
 def load_config(path: Path | None = None) -> Config:
     config_file = path if path is not None else default_config_path()
     notes_dir = _resolve_notes_dir(None)
@@ -277,6 +544,9 @@ def load_config(path: Path | None = None) -> Config:
     opacity = DEFAULT_OPACITY
     close_on_blur = True
     notify = True
+    daily_note = True
+    filename_pattern = DEFAULT_FILENAME_PATTERN
+    note_template = DEFAULT_NOTE_TEMPLATE
 
     sections: dict[str, dict[str, str]] = {}
     try:
@@ -304,8 +574,20 @@ def load_config(path: Path | None = None) -> Config:
     except (TypeError, ValueError):
         opacity = DEFAULT_OPACITY
 
+    raw_theme = appearance.get("theme", DEFAULT_THEME).strip().lower()
+    theme = raw_theme if raw_theme in THEMES else DEFAULT_THEME
+
     close_on_blur = _as_bool(general.get("close_on_blur", "true"), True)
     notify = _as_bool(general.get("notify", "true"), True)
+    daily_note = _as_bool(general.get("daily_note", "true"), True)
+
+    raw_pattern = general.get("filename_pattern", "").strip()
+    if raw_pattern:
+        filename_pattern = raw_pattern
+
+    raw_template = general.get("note_template", "")
+    if raw_template:
+        note_template = _unescape_template(raw_template)
 
     return Config(
         notes_dir=notes_dir,
@@ -314,6 +596,10 @@ def load_config(path: Path | None = None) -> Config:
         close_on_blur=close_on_blur,
         notify=notify,
         source=config_file,
+        theme=theme,
+        daily_note=daily_note,
+        filename_pattern=filename_pattern,
+        note_template=note_template,
     )
 
 
@@ -339,9 +625,13 @@ def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> No
     parser.set("general", "notes_dir", notes_str)
     parser.set("general", "close_on_blur", "true" if config.close_on_blur else "false")
     parser.set("general", "notify", "true" if config.notify else "false")
+    parser.set("general", "daily_note", "true" if config.daily_note else "false")
+    parser.set("general", "filename_pattern", config.filename_pattern or DEFAULT_FILENAME_PATTERN)
+    parser.set("general", "note_template", _escape_template(config.note_template))
 
     parser.set("appearance", "width", str(config.width))
     parser.set("appearance", "opacity", f"{config.opacity:.2f}")
+    parser.set("appearance", "theme", config.theme)
 
     try:
         with open(config_file, "w", encoding="utf-8") as f:
@@ -368,7 +658,91 @@ def slugify(text: str, max_length: int = 48) -> str:
     return slug or "note"
 
 
-def save_note(notes_dir: Path, text: str, now: dt.datetime | None = None) -> Path:
+def _first_non_empty_line(text: str) -> str:
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped:
+            return stripped
+    return text.strip()
+
+
+def _sanitize_filename(name: str) -> str:
+    name = name.replace("\x00", "").replace("\r", "").replace("\n", "")
+    while ".." in name:
+        name = name.replace("..", "")
+    name = name.replace("/", "-").replace("\\", "-")
+    return name.strip().strip(".- ")
+
+
+def _render_filename(
+    text: str,
+    now: dt.datetime,
+    filename_pattern: str | None = None,
+) -> tuple[str, str]:
+    import re
+
+    tokens = {
+        "date": f"{now:%Y-%m-%d}",
+        "time": f"{now:%H%M%S}",
+        "timestamp": f"{now:%Y%m%d%H%M%S}",
+        "slug": slugify(_first_non_empty_line(text)),
+        "year": f"{now:%Y}",
+        "month": f"{now:%m}",
+        "day": f"{now:%d}",
+        "hour": f"{now:%H}",
+        "minute": f"{now:%M}",
+        "second": f"{now:%S}",
+    }
+
+    pattern = (filename_pattern or "").strip() or DEFAULT_FILENAME_PATTERN
+    try:
+        rendered = pattern.format(**tokens)
+    except (KeyError, ValueError, IndexError, AttributeError, TypeError):
+        rendered = DEFAULT_FILENAME_PATTERN.format(**tokens)
+
+    sanitized = _sanitize_filename(rendered)
+    if not sanitized:
+        sanitized = _sanitize_filename(DEFAULT_FILENAME_PATTERN.format(**tokens))
+
+    if "." in sanitized:
+        stem, ext_part = sanitized.rsplit(".", 1)
+        if stem and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,7}", ext_part):
+            return stem, f".{ext_part}"
+    return sanitized, ".md"
+
+
+def _render_note_content(
+    text: str,
+    now: dt.datetime,
+    note_template: str | None = None,
+) -> str:
+    if not note_template or not note_template.strip():
+        return text if text.endswith("\n") else text + "\n"
+
+    template = _unescape_template(note_template)
+    tokens = {
+        "content": text,
+        "text": text,
+        "title": _first_non_empty_line(text),
+        "date": f"{now:%Y-%m-%d}",
+        "time": f"{now:%H:%M}",
+        "datetime": f"{now:%Y-%m-%dT%H:%M:%S}",
+        "timestamp": f"{now:%Y%m%d%H%M%S}",
+    }
+    try:
+        rendered = template.format(**tokens)
+    except (KeyError, ValueError, IndexError, AttributeError, TypeError):
+        rendered = text
+    return rendered if rendered.endswith("\n") else rendered + "\n"
+
+
+def save_note(
+    notes_dir: Path,
+    text: str,
+    now: dt.datetime | None = None,
+    filename_pattern: str | None = None,
+    note_template: str | None = None,
+) -> Path:
     if not text.strip():
         raise ValueError("empty note")
 
@@ -379,13 +753,13 @@ def save_note(notes_dir: Path, text: str, now: dt.datetime | None = None) -> Pat
     notes_dir = Path(notes_dir).expanduser()
     notes_dir.mkdir(parents=True, exist_ok=True)
 
-    stem = f"{now:%Y-%m-%d_%H%M%S}_{slugify(text)}"
-    content = text if text.endswith("\n") else text + "\n"
+    stem, ext = _render_filename(text, now, filename_pattern=filename_pattern)
+    content = _render_note_content(text, now, note_template=note_template)
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
     for counter in range(1, 10_000):
         suffix = "" if counter == 1 else f"-{counter}"
-        path = notes_dir / f"{stem}{suffix}.md"
+        path = notes_dir / f"{stem}{suffix}{ext}"
         try:
             fd = os.open(path, flags, 0o666)
         except FileExistsError:
@@ -405,6 +779,41 @@ def save_note(notes_dir: Path, text: str, now: dt.datetime | None = None) -> Pat
         return path
 
     raise OSError("could not find an unused filename")
+
+
+def append_daily_note(notes_dir: Path, text: str, now: dt.datetime | None = None) -> Path:
+    if not text.strip():
+        raise ValueError("empty note")
+
+    import datetime as dt_mod
+    from pathlib import Path
+
+    now = now or dt_mod.datetime.now()
+    notes_dir = Path(notes_dir).expanduser()
+    notes_dir.mkdir(parents=True, exist_ok=True)
+
+    lines = text.strip().splitlines()
+    entry_lines = [f"- {now:%H:%M} {lines[0]}"]
+    for line in lines[1:]:
+        entry_lines.append(f"  {line}" if line else "")
+    entry = "\n".join(entry_lines) + "\n"
+
+    path = notes_dir / f"{now:%Y-%m-%d}.md"
+    flags = os.O_RDWR | os.O_CREAT | getattr(os, "O_CLOEXEC", 0)
+    fd = os.open(path, flags, 0o666)
+    with os.fdopen(fd, "r+b") as handle:
+        handle.seek(0, os.SEEK_END)
+        size = handle.tell()
+        prefix = b""
+        if size > 0:
+            handle.seek(-1, os.SEEK_END)
+            if handle.read(1) != b"\n":
+                prefix = b"\n"
+        handle.seek(0, os.SEEK_END)
+        handle.write(prefix + entry.encode("utf-8"))
+        handle.flush()
+        os.fsync(handle.fileno())
+    return path
 
 
 # ---------------------------------------------------------------------------
@@ -448,11 +857,12 @@ def notify_saved(path: Path) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Obsidian Dark Theme Styling
+# Theme Styling
 # ---------------------------------------------------------------------------
 
 def build_css(config: Config) -> str:
     alpha = config.opacity
+    t = THEMES.get(config.theme, THEMES[DEFAULT_THEME])
     return f"""
 window.qn-window {{
     background-color: transparent;
@@ -469,71 +879,106 @@ window.qn-window {{
 .qn-card {{
     border-radius: 16px;
     padding: 14px 18px 12px 18px;
-    background-color: rgba(30, 30, 30, {alpha:.3f});
-    background-image: linear-gradient(180deg, rgba(168, 130, 255, 0.065), rgba(255, 255, 255, 0.0) 38%);
-    border: 1px solid rgba(168, 130, 255, 0.22);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38);
-    color: #dcddde;
+    background-color: rgba({t["card_bg_rgb"]}, {alpha:.3f});
+    background-image: {t["card_grad"]};
+    border: 1px solid {t["card_border"]};
+    box-shadow: {t["card_shadow"]};
+    color: {t["fg"]};
     font-family: "Inter", "Adwaita Sans", "Cantarell", "Noto Sans", "DejaVu Sans", sans-serif;
 }}
 
 .qn-app-icon {{
-    color: #a882ff;
+    color: {t["accent"]};
 }}
 
 .qn-title {{
-    color: #ececef;
+    color: {t["title_fg"]};
     font-size: 13px;
     font-weight: 700;
 }}
 
+button.qn-badge,
 .qn-badge {{
-    color: #d4c2ff;
-    background-color: rgba(138, 92, 245, 0.16);
-    border: 1px solid rgba(168, 130, 255, 0.34);
+    color: {t["badge_fg"]};
+    background-color: {t["badge_bg"]};
+    background-image: none;
+    border: 1px solid {t["badge_border"]};
     border-radius: 999px;
     padding: 2px 8px;
+    min-height: 0;
+    min-width: 0;
     font-size: 9.5px;
     font-weight: 700;
+    box-shadow: none;
+}}
+
+button.qn-badge:hover {{
+    background-color: {t["icon_btn_active_bg"]};
+    border-color: {t["field_focus_border"]};
+}}
+
+button.qn-badge.new-file {{
+    color: {t["prefs_label_fg"]};
+    background-color: {t["key_bg"]};
+    border-color: {t["key_border"]};
+}}
+
+button.qn-badge.new-file:hover {{
+    background-color: {t["btn_hover_bg"]};
+    border-color: {t["btn_hover_border"]};
 }}
 
 .qn-icon-btn {{
     background: transparent;
     border: none;
-    color: rgba(179, 179, 179, 0.82);
+    color: {t["icon_btn_fg"]};
     border-radius: 8px;
     padding: 4px;
 }}
 
 .qn-icon-btn:hover {{
-    background: rgba(138, 92, 245, 0.16);
-    color: #d4c2ff;
+    background: {t["badge_bg"]};
+    color: {t["badge_fg"]};
 }}
 
 .qn-icon-btn:active {{
-    background: rgba(138, 92, 245, 0.24);
+    background: {t["icon_btn_active_bg"]};
 }}
 
 .qn-field {{
-    background-color: rgba(18, 18, 22, 0.62);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background-color: {t["field_bg"]};
+    border: 1px solid {t["field_border"]};
     border-radius: 12px;
     padding: 8px 12px;
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.26);
+    box-shadow: {t["field_shadow"]};
 }}
 
 .qn-field.focused {{
-    background-color: rgba(20, 18, 26, 0.76);
-    border-color: rgba(168, 130, 255, 0.72);
-    box-shadow: 0 0 0 3px rgba(138, 92, 245, 0.18), inset 0 1px 2px rgba(0, 0, 0, 0.26);
+    background-color: {t["field_focus_bg"]};
+    border-color: {t["field_focus_border"]};
+    box-shadow: 0 0 0 3px {t["field_focus_ring"]}, {t["field_shadow"]};
 }}
 
 .qn-field.error {{
-    border-color: rgba(251, 113, 133, 0.75);
-    box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.16), inset 0 1px 2px rgba(0, 0, 0, 0.26);
+    border-color: {t["field_error_border"]};
+    box-shadow: 0 0 0 3px {t["field_error_ring"]}, {t["field_shadow"]};
 }}
 
-entry.qn-entry {{
+scrolledwindow.qn-scroll {{
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    box-shadow: none;
+    padding: 0;
+    margin: 0;
+}}
+
+scrolledwindow.qn-scroll > undershoot.top,
+scrolledwindow.qn-scroll > undershoot.bottom {{
+    background-image: none;
+}}
+
+textview.qn-entry {{
     background-color: transparent;
     background-image: none;
     border: none;
@@ -542,44 +987,54 @@ entry.qn-entry {{
     padding: 0;
     margin: 0;
     min-height: 26px;
-    color: #ececef;
-    caret-color: #a882ff;
+    color: {t["title_fg"]};
+    caret-color: {t["accent"]};
     font-size: 17px;
     font-weight: 500;
 }}
 
-entry.qn-entry:focus {{
+textview.qn-entry:focus {{
     outline: none;
     box-shadow: none;
 }}
 
-entry.qn-entry > text > selection {{
-    background-color: rgba(138, 92, 245, 0.38);
-    color: #ffffff;
+textview.qn-entry text {{
+    background-color: transparent;
+    color: {t["title_fg"]};
+    caret-color: {t["accent"]};
 }}
 
-entry.qn-entry > text > placeholder {{
-    color: rgba(153, 153, 153, 0.72);
+textview.qn-entry text selection {{
+    background-color: {t["selection_bg"]};
+    color: {t["selection_fg"]};
+}}
+
+.qn-placeholder {{
+    color: {t["placeholder_fg"]};
+    font-size: 17px;
+    font-weight: 500;
+    padding: 0;
+    margin: 0;
 }}
 
 .qn-folder-icon {{
-    color: rgba(168, 130, 255, 0.80);
+    color: {t["folder_icon_fg"]};
 }}
 
 .qn-path {{
-    color: rgba(179, 179, 179, 0.92);
+    color: {t["path_fg"]};
     font-size: 12px;
 }}
 
 .qn-hint {{
-    color: rgba(153, 153, 153, 0.86);
+    color: {t["hint_fg"]};
     font-size: 12px;
 }}
 
 .qn-key {{
-    color: #d4c2ff;
-    background-color: rgba(138, 92, 245, 0.10);
-    border: 1px solid rgba(168, 130, 255, 0.22);
+    color: {t["badge_fg"]};
+    background-color: {t["key_bg"]};
+    border: 1px solid {t["key_border"]};
     border-bottom-width: 2px;
     border-radius: 6px;
     padding: 1px 6px;
@@ -594,89 +1049,194 @@ entry.qn-entry > text > placeholder {{
 }}
 
 .qn-status.error {{
-    color: #fecdd3;
-    background-color: rgba(244, 63, 94, 0.14);
-    border: 1px solid rgba(251, 113, 133, 0.30);
+    color: {t["status_error_fg"]};
+    background-color: {t["status_error_bg"]};
+    border: 1px solid {t["status_error_border"]};
 }}
 
 .qn-status.hint {{
-    color: #fde68a;
-    background-color: rgba(234, 179, 8, 0.10);
-    border: 1px solid rgba(250, 204, 21, 0.24);
+    color: {t["status_hint_fg"]};
+    background-color: {t["status_hint_bg"]};
+    border: 1px solid {t["status_hint_border"]};
 }}
 
 .qn-prefs-card {{
     border-radius: 16px;
     padding: 20px;
-    background-color: #1e1e1e;
-    background-image: linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%);
-    color: #dcddde;
-    border: 1px solid rgba(168, 130, 255, 0.24);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38);
+    background-color: {t["prefs_bg"]};
+    background-image: {t["prefs_grad"]};
+    color: {t["fg"]};
+    border: 1px solid {t["prefs_border"]};
+    box-shadow: {t["card_shadow"]};
 }}
 
-.qn-prefs-card label {{
-    color: #b8b8c0;
+.qn-prefs-card grid > label {{
+    color: {t["prefs_label_fg"]};
 }}
 
 .qn-prefs-card .qn-title {{
-    color: #ececef;
+    color: {t["title_fg"]};
 }}
 
 .qn-prefs-card entry,
 .qn-prefs-card spinbutton {{
-    background-color: #161618;
-    color: #ececef;
-    border: 1px solid #36363c;
+    background-color: {t["prefs_input_bg"]};
+    color: {t["title_fg"]};
+    border: 1px solid {t["prefs_input_border"]};
     border-radius: 8px;
-    caret-color: #a882ff;
+    caret-color: {t["accent"]};
 }}
 
 .qn-prefs-card entry:focus-within,
 .qn-prefs-card spinbutton:focus-within {{
-    border-color: #a882ff;
-    box-shadow: 0 0 0 2px rgba(138, 92, 245, 0.22);
+    border-color: {t["accent"]};
+    box-shadow: 0 0 0 2px {t["prefs_focus_ring"]};
+}}
+
+.qn-prefs-card dropdown > button {{
+    background-color: {t["prefs_input_bg"]};
+    background-image: none;
+    color: {t["title_fg"]};
+    border: 1px solid {t["prefs_input_border"]};
+    border-radius: 8px;
+    padding: 6px 10px;
+}}
+
+.qn-prefs-card dropdown > button label {{
+    color: {t["title_fg"]};
+}}
+
+.qn-prefs-card dropdown > button:hover {{
+    background-color: {t["btn_hover_bg"]};
+    border-color: {t["btn_hover_border"]};
+}}
+
+.qn-prefs-card dropdown > button:focus {{
+    border-color: {t["accent"]};
+    box-shadow: 0 0 0 2px {t["prefs_focus_ring"]};
+}}
+
+.qn-prefs-card popover > contents {{
+    background-color: {t["prefs_bg"]};
+    color: {t["fg"]};
+    border: 1px solid {t["prefs_border"]};
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: {t["card_shadow"]};
+}}
+
+.qn-prefs-card popover listview {{
+    background-color: transparent;
+    color: {t["fg"]};
+}}
+
+.qn-prefs-card popover listview > row {{
+    border-radius: 6px;
+    padding: 4px 8px;
+    color: {t["fg"]};
+}}
+
+.qn-prefs-card popover listview > row:hover {{
+    background-color: {t["badge_bg"]};
+    color: {t["title_fg"]};
+}}
+
+.qn-prefs-card popover listview > row:selected,
+.qn-prefs-card popover listview > row:selected label {{
+    background-color: {t["suggested_bg"]};
+    color: {t["suggested_fg"]};
 }}
 
 .qn-prefs-card switch {{
-    background-color: #2e2e34;
-    border: 1px solid #3f3f46;
+    background-color: {t["switch_bg"]};
+    border: 1px solid {t["switch_border"]};
 }}
 
 .qn-prefs-card switch:checked {{
-    background-color: #8a5cf5;
-    border-color: #a882ff;
+    background-color: {t["switch_checked_bg"]};
+    border-color: {t["accent"]};
 }}
 
 .qn-prefs-card button {{
-    background-color: #2a2a2f;
+    background-color: {t["btn_bg"]};
     background-image: none;
-    color: #dcddde;
-    border: 1px solid #3b3b42;
+    color: {t["fg"]};
+    border: 1px solid {t["btn_border"]};
     border-radius: 8px;
     padding: 6px 14px;
 }}
 
 .qn-prefs-card button:hover {{
-    background-color: #34343b;
-    border-color: rgba(168, 130, 255, 0.40);
+    background-color: {t["btn_hover_bg"]};
+    border-color: {t["btn_hover_border"]};
 }}
 
-.qn-prefs-card button.suggested-action {{
-    background-color: #7f6df2;
-    color: #ffffff;
-    border: 1px solid #9b87ff;
+.qn-prefs-card button.qn-browse-btn {{
+    padding: 6px 10px;
+}}
+
+.qn-prefs-card button.suggested-action,
+.qn-prefs-card button.suggested-action label {{
+    background-color: {t["suggested_bg"]};
+    color: {t["suggested_fg"]};
+    border: 1px solid {t["suggested_border"]};
     font-weight: 600;
 }}
 
+.qn-prefs-card button.suggested-action label {{
+    background-color: transparent;
+    border: none;
+}}
+
 .qn-prefs-card button.suggested-action:hover {{
-    background-color: #8a5cf5;
+    background-color: {t["suggested_hover_bg"]};
 }}
 
 .qn-prefs-card button.suggested-action:active {{
-    background-color: #6d5ce7;
+    background-color: {t["suggested_active_bg"]};
 }}
 """
+
+
+# ---------------------------------------------------------------------------
+# App logo helpers
+# ---------------------------------------------------------------------------
+
+def _find_app_logo_path() -> Path | None:
+    from pathlib import Path
+
+    candidates = (
+        Path(__file__).resolve().parent / "assets" / "quicknote.svg",
+        Path.home() / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / "quicknote.svg",
+    )
+    for candidate in candidates:
+        try:
+            if candidate.is_file():
+                return candidate
+        except OSError:
+            continue
+    return None
+
+
+def _create_app_logo_widget(size: int = 22) -> Gtk.Widget:
+    _ensure_gtk_loaded()
+
+    logo_path = _find_app_logo_path()
+    if logo_path is not None:
+        image = Gtk.Image.new_from_file(str(logo_path))
+        image.add_css_class("qn-app-logo")
+    else:
+        display = Gdk.Display.get_default()
+        if display is not None and Gtk.IconTheme.get_for_display(display).has_icon("quicknote"):
+            image = Gtk.Image.new_from_icon_name("quicknote")
+            image.add_css_class("qn-app-logo")
+        else:
+            image = Gtk.Image.new_from_icon_name("accessories-text-editor-symbolic")
+            image.add_css_class("qn-app-icon")
+
+    image.set_pixel_size(size)
+    image.set_valign(Gtk.Align.CENTER)
+    return image
 
 
 # ---------------------------------------------------------------------------
@@ -712,6 +1272,7 @@ def _create_ui_classes():
                     _debug("layer shell enabled for preferences")
                 except Exception as exc:
                     _debug(f"layer shell setup failed for preferences: {exc}")
+            self._layer_shell_prefs = layer_shell_prefs
 
             if not layer_shell_prefs:
                 self.set_modal(True)
@@ -726,7 +1287,7 @@ def _create_ui_classes():
 
             card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
             card.add_css_class("qn-prefs-card")
-            card.set_size_request(400, -1)
+            card.set_size_request(460, -1)
             outer.append(card)
 
             # Header
@@ -743,22 +1304,87 @@ def _create_ui_classes():
             grid.set_row_spacing(12)
             grid.set_column_spacing(12)
 
-            # Notes Dir
+            # Notes Dir + native folder picker
             lbl_dir = Gtk.Label(label="Notes Folder:")
             lbl_dir.set_halign(Gtk.Align.END)
+            dir_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            dir_box.set_hexpand(True)
             self.entry_dir = Gtk.Entry()
-            self.entry_dir.set_text(str(self.app.config.notes_dir))
+            self.entry_dir.set_text(_display_path(self.app.config.notes_dir))
             self.entry_dir.set_hexpand(True)
+            self.btn_browse = Gtk.Button()
+            self.btn_browse.set_icon_name("folder-open-symbolic")
+            self.btn_browse.add_css_class("qn-browse-btn")
+            self.btn_browse.set_tooltip_text("Browse for notes folder")
+            self.btn_browse.update_property(
+                [Gtk.AccessibleProperty.LABEL], ["Browse notes folder"]
+            )
+            self.btn_browse.connect("clicked", self._on_browse_clicked)
+            dir_box.append(self.entry_dir)
+            dir_box.append(self.btn_browse)
             grid.attach(lbl_dir, 0, 0, 1, 1)
-            grid.attach(self.entry_dir, 1, 0, 1, 1)
+            grid.attach(dir_box, 1, 0, 1, 1)
+
+            # Daily Note Mode
+            lbl_daily = Gtk.Label(label="Daily Note Mode:")
+            lbl_daily.set_halign(Gtk.Align.END)
+            self.switch_daily = Gtk.Switch()
+            self.switch_daily.set_active(self.app.config.daily_note)
+            self.switch_daily.set_halign(Gtk.Align.START)
+            grid.attach(lbl_daily, 0, 1, 1, 1)
+            grid.attach(self.switch_daily, 1, 1, 1, 1)
+
+            # Filename Pattern
+            lbl_pattern = Gtk.Label(label="Filename Pattern:")
+            lbl_pattern.set_halign(Gtk.Align.END)
+            self.entry_filename_pattern = Gtk.Entry()
+            self.entry_filename_pattern.set_text(self.app.config.filename_pattern)
+            self.entry_filename_pattern.set_placeholder_text(DEFAULT_FILENAME_PATTERN)
+            self.entry_filename_pattern.set_tooltip_text(
+                "Used in New File mode (Ctrl+D to switch). "
+                "Available tokens: {date}, {time}, {timestamp}, {slug}, "
+                "{year}, {month}, {day}, {hour}, {minute}, {second}"
+            )
+            self.entry_filename_pattern.set_hexpand(True)
+            grid.attach(lbl_pattern, 0, 2, 1, 1)
+            grid.attach(self.entry_filename_pattern, 1, 2, 1, 1)
+
+            # Note Template
+            lbl_template = Gtk.Label(label="Note Template:")
+            lbl_template.set_halign(Gtk.Align.END)
+            self.entry_note_template = Gtk.Entry()
+            self.entry_note_template.set_text(_escape_template(self.app.config.note_template))
+            self.entry_note_template.set_placeholder_text(
+                r"---\ncreated: {datetime}\n---\n\n{content}"
+            )
+            self.entry_note_template.set_tooltip_text(
+                "Used in New File mode (Ctrl+D to switch). "
+                "Available tokens: {content}, {text}, {title}, {date}, {time}, "
+                "{datetime}, {timestamp}. Use \\n for newlines (leave empty for raw text)."
+            )
+            self.entry_note_template.set_hexpand(True)
+            grid.attach(lbl_template, 0, 3, 1, 1)
+            grid.attach(self.entry_note_template, 1, 3, 1, 1)
+
+            # Theme
+            self._theme_keys = list(THEMES.keys())
+            lbl_theme = Gtk.Label(label="Theme:")
+            lbl_theme.set_halign(Gtk.Align.END)
+            theme_model = Gtk.StringList.new([THEMES[k]["label"] for k in self._theme_keys])
+            self.dropdown_theme = Gtk.DropDown(model=theme_model)
+            self.dropdown_theme.set_hexpand(True)
+            active_theme = self.app.config.theme if self.app.config.theme in THEMES else DEFAULT_THEME
+            self.dropdown_theme.set_selected(self._theme_keys.index(active_theme))
+            grid.attach(lbl_theme, 0, 4, 1, 1)
+            grid.attach(self.dropdown_theme, 1, 4, 1, 1)
 
             # Width
             lbl_width = Gtk.Label(label="Card Width (px):")
             lbl_width.set_halign(Gtk.Align.END)
             self.spin_width = Gtk.SpinButton.new_with_range(MIN_WIDTH, MAX_WIDTH, 10)
             self.spin_width.set_value(self.app.config.width)
-            grid.attach(lbl_width, 0, 1, 1, 1)
-            grid.attach(self.spin_width, 1, 1, 1, 1)
+            grid.attach(lbl_width, 0, 5, 1, 1)
+            grid.attach(self.spin_width, 1, 5, 1, 1)
 
             # Opacity
             lbl_opacity = Gtk.Label(label="Opacity:")
@@ -766,8 +1392,8 @@ def _create_ui_classes():
             self.spin_opacity = Gtk.SpinButton.new_with_range(MIN_OPACITY, MAX_OPACITY, 0.05)
             self.spin_opacity.set_digits(2)
             self.spin_opacity.set_value(self.app.config.opacity)
-            grid.attach(lbl_opacity, 0, 2, 1, 1)
-            grid.attach(self.spin_opacity, 1, 2, 1, 1)
+            grid.attach(lbl_opacity, 0, 6, 1, 1)
+            grid.attach(self.spin_opacity, 1, 6, 1, 1)
 
             # Close on blur
             lbl_blur = Gtk.Label(label="Close on Blur:")
@@ -775,8 +1401,8 @@ def _create_ui_classes():
             self.switch_blur = Gtk.Switch()
             self.switch_blur.set_active(self.app.config.close_on_blur)
             self.switch_blur.set_halign(Gtk.Align.START)
-            grid.attach(lbl_blur, 0, 3, 1, 1)
-            grid.attach(self.switch_blur, 1, 3, 1, 1)
+            grid.attach(lbl_blur, 0, 7, 1, 1)
+            grid.attach(self.switch_blur, 1, 7, 1, 1)
 
             # Notifications
             lbl_notif = Gtk.Label(label="Notifications:")
@@ -784,8 +1410,8 @@ def _create_ui_classes():
             self.switch_notif = Gtk.Switch()
             self.switch_notif.set_active(self.app.config.notify)
             self.switch_notif.set_halign(Gtk.Align.START)
-            grid.attach(lbl_notif, 0, 4, 1, 1)
-            grid.attach(self.switch_notif, 1, 4, 1, 1)
+            grid.attach(lbl_notif, 0, 8, 1, 1)
+            grid.attach(self.switch_notif, 1, 8, 1, 1)
 
             card.append(grid)
 
@@ -824,22 +1450,96 @@ def _create_ui_classes():
             key_ctrl.connect("key-pressed", self._on_key_pressed)
             self.add_controller(key_ctrl)
 
-            self.set_default_size(400 + 2 * CARD_MARGIN, -1)
+            self.set_default_size(460 + 2 * CARD_MARGIN, -1)
             self.connect("close-request", self._on_close_request)
             self.connect("destroy", self._on_destroy)
 
         def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
             if keyval == Gdk.KEY_Escape:
+                child = self.dropdown_theme.get_first_child()
+                while child is not None:
+                    if isinstance(child, Gtk.Popover) and child.get_visible():
+                        child.popdown()
+                        return True
+                    child = child.get_next_sibling()
                 self._dismiss()
                 return True
             return False
+
+        def _restore_after_file_dialog(self) -> None:
+            if self._cleaned_up:
+                return
+            if self._layer_shell_prefs and _LAYER_SHELL is not None:
+                try:
+                    if self.app._layer_shell_active and self.app.window is not None:
+                        _LAYER_SHELL.set_layer(self.app.window, _LAYER_SHELL.Layer.OVERLAY)
+                    _LAYER_SHELL.set_layer(self, _LAYER_SHELL.Layer.OVERLAY)
+                    _LAYER_SHELL.set_keyboard_mode(
+                        self, _LAYER_SHELL.KeyboardMode.EXCLUSIVE
+                    )
+                except Exception as exc:
+                    _debug(f"layer shell restore failed after file dialog: {exc}")
+                self.present()
+            elif self.get_visible():
+                self.present()
+
+        def _on_browse_clicked(self, _btn) -> None:
+            dialog = Gtk.FileDialog()
+            dialog.set_title("Choose Notes Folder")
+
+            try:
+                resolved = _resolve_notes_dir(self.entry_dir.get_text())
+            except Exception:
+                resolved = self.app.config.notes_dir
+
+            if resolved.is_dir():
+                dialog.set_initial_folder(Gio.File.new_for_path(str(resolved)))
+
+            if self._layer_shell_prefs and _LAYER_SHELL is not None:
+                try:
+                    _LAYER_SHELL.set_keyboard_mode(self, _LAYER_SHELL.KeyboardMode.NONE)
+                    _LAYER_SHELL.set_layer(self, _LAYER_SHELL.Layer.BOTTOM)
+                    if self.app._layer_shell_active and self.app.window is not None:
+                        _LAYER_SHELL.set_layer(self.app.window, _LAYER_SHELL.Layer.BOTTOM)
+                except Exception as exc:
+                    _debug(f"layer shell release failed for file dialog: {exc}")
+
+            try:
+                dialog.select_folder(self, None, self._on_folder_selected)
+            except Exception as exc:
+                _debug(f"could not open folder picker: {exc}")
+                self._restore_after_file_dialog()
+
+        def _on_folder_selected(self, dialog, result) -> None:
+            try:
+                folder = dialog.select_folder_finish(result)
+                if folder is not None and not self._cleaned_up:
+                    folder_path = folder.get_path()
+                    if folder_path:
+                        from pathlib import Path
+
+                        self.entry_dir.set_text(_display_path(Path(folder_path)))
+            except GLib.Error as exc:
+                _debug(f"folder selection dismissed or failed: {exc}")
+            finally:
+                self._restore_after_file_dialog()
 
         def _on_save_clicked(self, _btn) -> None:
             raw_dir = self.entry_dir.get_text()
             width = int(self.spin_width.get_value())
             opacity = float(self.spin_opacity.get_value())
+            selected_idx = self.dropdown_theme.get_selected()
+            if 0 <= selected_idx < len(self._theme_keys):
+                theme = self._theme_keys[selected_idx]
+            else:
+                theme = DEFAULT_THEME
             close_blur = self.switch_blur.get_active()
             notify = self.switch_notif.get_active()
+            daily_note = self.switch_daily.get_active()
+            raw_pattern = self.entry_filename_pattern.get_text().strip()
+            filename_pattern = raw_pattern or DEFAULT_FILENAME_PATTERN
+            raw_template = self.entry_note_template.get_text()
+            note_template = _unescape_template(raw_template) if raw_template.strip() else ""
 
             try:
                 resolved_dir = _resolve_notes_dir(raw_dir)
@@ -853,6 +1553,10 @@ def _create_ui_classes():
                 close_on_blur=close_blur,
                 notify=notify,
                 source=self.app.config.source,
+                theme=theme,
+                daily_note=daily_note,
+                filename_pattern=filename_pattern,
+                note_template=note_template,
             )
 
             save_config_file(new_config, raw_notes_dir_str=raw_dir)
@@ -900,15 +1604,20 @@ def _create_ui_classes():
 
             super().__init__(application_id=APP_ID, flags=flags)
             self.config = config
+            self._daily_mode = config.daily_note
             self._daemon = daemon
             self._config_stat = self._stat_config()
             self.window: Gtk.ApplicationWindow | None = None
-            self.entry: Gtk.Entry | None = None
+            self.entry: Gtk.TextView | None = None
+            self.scrolled_window: Gtk.ScrolledWindow | None = None
+            self.placeholder_label: Gtk.Label | None = None
             self.field: Gtk.Box | None = None
             self.status_label: Gtk.Label | None = None
             self.path_label: Gtk.Label | None = None
             self.card: Gtk.Box | None = None
+            self.badge_btn: Gtk.Button | None = None
             self._saving = False
+            self._im_preedit_active = False
             self._was_active = False
             self._prefs_open = False
             self._prefs_dialog: PreferencesDialog | None = None
@@ -939,6 +1648,7 @@ def _create_ui_classes():
 
         def do_startup(self) -> None:
             Gtk.Application.do_startup(self)
+            Gtk.Window.set_default_icon_name("quicknote")
             self._apply_css()
             if self._daemon:
                 self.hold()
@@ -1067,6 +1777,7 @@ def _create_ui_classes():
 
         def update_config(self, new_config: Config) -> None:
             self.config = new_config
+            self._daily_mode = new_config.daily_note
             self._config_stat = self._stat_config()
             self._apply_css()
             if self.window is not None:
@@ -1077,6 +1788,7 @@ def _create_ui_classes():
                     display_str = _display_path(new_config.notes_dir)
                     self.path_label.set_text(display_str)
                     self.path_label.set_tooltip_text(str(new_config.notes_dir))
+                self._update_mode_badge()
             _debug("config updated live")
 
         def do_activate(self) -> None:
@@ -1094,9 +1806,11 @@ def _create_ui_classes():
             if not self.window.get_visible():
                 self._saving = False
                 self._was_active = False
+                self._daily_mode = self.config.daily_note
+                self._update_mode_badge()
                 self._set_status("", "")
                 if self.entry is not None:
-                    self.entry.set_text("")
+                    self._clear_entry_text()
 
             if activation_token:
                 self.window.set_startup_id(activation_token)
@@ -1115,7 +1829,7 @@ def _create_ui_classes():
                 self._saving = False
                 self._set_status("", "")
                 if self.entry is not None:
-                    self.entry.set_text("")
+                    self._clear_entry_text()
                 self.window.set_visible(False)
             else:
                 self.window.close()
@@ -1167,10 +1881,7 @@ def _create_ui_classes():
             header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=9)
             header.set_valign(Gtk.Align.CENTER)
 
-            image = Gtk.Image.new_from_icon_name("accessories-text-editor-symbolic")
-            image.add_css_class("qn-app-icon")
-            image.set_pixel_size(20)
-            image.set_valign(Gtk.Align.CENTER)
+            image = _create_app_logo_widget(22)
 
             title = Gtk.Label(label=APP_NAME)
             title.add_css_class("qn-title")
@@ -1179,10 +1890,13 @@ def _create_ui_classes():
             spacer = Gtk.Box()
             spacer.set_hexpand(True)
 
-            badge = Gtk.Label(label="MARKDOWN")
+            badge = Gtk.Button()
             badge.add_css_class("qn-badge")
             badge.set_valign(Gtk.Align.CENTER)
-            badge.set_tooltip_text("Saved as a Markdown (.md) file")
+            badge.set_can_focus(False)
+            badge.connect("clicked", lambda *_: self._toggle_daily_mode())
+            self.badge_btn = badge
+            self._update_mode_badge()
 
             btn_settings = Gtk.Button()
             btn_settings.set_icon_name("preferences-system-symbolic")
@@ -1197,29 +1911,58 @@ def _create_ui_classes():
             header.append(btn_settings)
             card.append(header)
 
-            # Input field
+            # Input field (auto-growing multi-line TextView with placeholder overlay)
             field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
             field.add_css_class("qn-field")
             self.field = field
 
-            entry = Gtk.Entry()
+            overlay = Gtk.Overlay()
+            overlay.set_hexpand(True)
+
+            scrolled = Gtk.ScrolledWindow()
+            scrolled.add_css_class("qn-scroll")
+            scrolled.set_hexpand(True)
+            scrolled.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            scrolled.set_propagate_natural_height(True)
+            scrolled.set_max_content_height(168)
+            self.scrolled_window = scrolled
+
+            entry = Gtk.TextView()
             entry.add_css_class("qn-entry")
-            entry.set_has_frame(False)
             entry.set_hexpand(True)
-            entry.set_placeholder_text("Write a note…")
+            entry.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
+            entry.set_accepts_tab(False)
             entry.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
-            entry.set_tooltip_text("Press Enter to save, Escape to cancel")
+            entry.set_tooltip_text("Enter to save, Shift+Enter for newline, Escape to cancel")
             entry.update_property([Gtk.AccessibleProperty.LABEL], ["Note text"])
-            entry.connect("activate", self._on_entry_activate)
-            entry.connect("changed", self._on_entry_changed)
+            entry.get_buffer().connect("changed", self._on_entry_changed)
+            entry.connect("preedit-changed", self._on_preedit_changed)
             self.entry = entry
-            field.append(entry)
+
+            scrolled.set_child(entry)
+            overlay.set_child(scrolled)
+
+            placeholder = Gtk.Label(label="Write a note…")
+            placeholder.add_css_class("qn-placeholder")
+            placeholder.set_halign(Gtk.Align.START)
+            placeholder.set_valign(Gtk.Align.START)
+            placeholder.set_can_target(False)
+            placeholder.set_focusable(False)
+            self.placeholder_label = placeholder
+            overlay.add_overlay(placeholder)
+
+            field.append(overlay)
             card.append(field)
 
             focus_controller = Gtk.EventControllerFocus()
             focus_controller.connect("enter", lambda *_: field.add_css_class("focused"))
             focus_controller.connect("leave", lambda *_: field.remove_css_class("focused"))
             entry.add_controller(focus_controller)
+
+            entry_key_controller = Gtk.EventControllerKey()
+            entry_key_controller.set_propagation_phase(Gtk.PropagationPhase.CAPTURE)
+            entry_key_controller.connect("key-pressed", self._on_entry_key_pressed)
+            entry.add_controller(entry_key_controller)
 
             # Status / error message
             status = Gtk.Label()
@@ -1260,6 +2003,14 @@ def _create_ui_classes():
             save_hint.append(save_key)
             save_hint.append(save_text)
 
+            newline_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
+            newline_key = Gtk.Label(label="Shift+Enter")
+            newline_key.add_css_class("qn-key")
+            newline_text = Gtk.Label(label="newline")
+            newline_text.add_css_class("qn-hint")
+            newline_hint.append(newline_key)
+            newline_hint.append(newline_text)
+
             cancel_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
             cancel_key = Gtk.Label(label="Esc")
             cancel_key.add_css_class("qn-key")
@@ -1269,6 +2020,7 @@ def _create_ui_classes():
             cancel_hint.append(cancel_text)
 
             hints.append(save_hint)
+            hints.append(newline_hint)
             hints.append(cancel_hint)
 
             footer.append(folder_icon)
@@ -1319,27 +2071,106 @@ def _create_ui_classes():
             self._prefs_dialog = prefs
             prefs.present()
 
-        def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
-            if keyval == Gdk.KEY_Escape:
-                self._cancel()
+        def _update_mode_badge(self) -> None:
+            badge = self.badge_btn
+            if badge is None:
+                return
+            if self._daily_mode:
+                import datetime as dt_mod
+
+                today = dt_mod.date.today().strftime("%Y-%m-%d")
+                badge.set_label("DAILY")
+                badge.remove_css_class("new-file")
+                badge.set_tooltip_text(f"Appending to {today}.md (Ctrl+D to toggle)")
+            else:
+                badge.set_label("NEW FILE")
+                badge.add_css_class("new-file")
+                badge.set_tooltip_text("Saving as a new .md file (Ctrl+D to toggle)")
+
+        def _toggle_daily_mode(self) -> None:
+            self._daily_mode = not self._daily_mode
+            self._update_mode_badge()
+            if self.entry is not None:
+                self.entry.grab_focus()
+            _debug(f"daily mode toggled -> {self._daily_mode}")
+
+        def _get_entry_text(self) -> str:
+            if self.entry is None:
+                return ""
+            buf = self.entry.get_buffer()
+            return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
+
+        def _clear_entry_text(self) -> None:
+            if self.entry is None:
+                return
+            self.entry.get_buffer().set_text("")
+            self._update_placeholder_visibility()
+
+        def _update_placeholder_visibility(self) -> None:
+            if self.placeholder_label is None or self.entry is None:
+                return
+            buf = self.entry.get_buffer()
+            self.placeholder_label.set_visible(buf.get_char_count() == 0)
+
+        def _on_preedit_changed(self, _entry, preedit: str) -> None:
+            self._im_preedit_active = bool(preedit)
+
+        def _on_entry_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
+            if self._im_preedit_active:
+                return False
+            if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                if state & Gdk.ModifierType.SHIFT_MASK:
+                    if self.entry is not None:
+                        buf = self.entry.get_buffer()
+                        buf.delete_selection(True, True)
+                        buf.insert_at_cursor("\n")
+                        self.entry.scroll_mark_onscreen(buf.get_insert())
+                    return True
+                self._on_entry_activate(self.entry)
                 return True
             return False
 
-        def _on_entry_changed(self, _entry) -> None:
+        def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
+            if keyval == Gdk.KEY_Escape:
+                self._cancel()
+                return True
+            mod_mask = (
+                Gdk.ModifierType.CONTROL_MASK
+                | Gdk.ModifierType.ALT_MASK
+                | Gdk.ModifierType.SUPER_MASK
+            )
+            if (state & mod_mask) == Gdk.ModifierType.CONTROL_MASK and keyval in (
+                Gdk.KEY_d,
+                Gdk.KEY_D,
+            ):
+                self._toggle_daily_mode()
+                return True
+            return False
+
+        def _on_entry_changed(self, _buffer) -> None:
+            self._update_placeholder_visibility()
             if self.status_label is not None and self.status_label.get_visible():
                 self._set_status("", "")
 
-        def _on_entry_activate(self, entry: Gtk.Entry) -> None:
+        def _on_entry_activate(self, _entry: Gtk.TextView | None = None) -> None:
             if self._saving:
                 return
-            text = entry.get_text()
+            text = self._get_entry_text()
             if not text.strip():
                 self._set_status("Type a note first.", "hint")
                 return
 
             self._saving = True
             try:
-                saved_path = save_note(self.config.notes_dir, text)
+                if self._daily_mode:
+                    saved_path = append_daily_note(self.config.notes_dir, text)
+                else:
+                    saved_path = save_note(
+                        self.config.notes_dir,
+                        text,
+                        filename_pattern=self.config.filename_pattern,
+                        note_template=self.config.note_template,
+                    )
             except Exception as exc:
                 self._saving = False
                 reason = getattr(exc, "strerror", None) or str(exc)
@@ -1379,10 +2210,13 @@ def _create_ui_classes():
         def _on_destroy(self, _window) -> None:
             self.window = None
             self.entry = None
+            self.scrolled_window = None
+            self.placeholder_label = None
             self.field = None
             self.status_label = None
             self.path_label = None
             self.card = None
+            self.badge_btn = None
 
         def _set_status(self, message: str, kind: str) -> None:
             status = self.status_label
@@ -1431,7 +2265,8 @@ def main(argv: list[str] | None = None) -> int:
             f"{APP_NAME} {VERSION} — quick Markdown note capture\n\n"
             "Usage: quicknote [--daemon] [--quit] [--no-daemon] [--version] [--help]\n\n"
             "Press Ctrl+Space (installed shortcut) to open the popup,\n"
-            "type a note and press Enter to save. Escape cancels.\n"
+            "type a note and press Enter to save (Shift+Enter for newline).\n"
+            "Press Ctrl+D to toggle Daily Note vs New File mode. Escape cancels.\n"
             "Click the gear icon in the header to open Preferences.\n\n"
             "Options:\n"
             "  --daemon     Run in background for instant popup activation\n"

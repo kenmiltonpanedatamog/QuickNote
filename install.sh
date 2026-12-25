@@ -45,10 +45,12 @@ if [[ ! -f "${CONFIG_DIR}/config.ini" ]]; then
 notes_dir = ~/Documents/QuickNotes
 close_on_blur = true
 notify = true
+daily_note = true
 
 [appearance]
 width = 560
 opacity = 0.88
+theme = obsidian
 EOF
     echo "    Created default config at ${CONFIG_DIR}/config.ini"
 else
