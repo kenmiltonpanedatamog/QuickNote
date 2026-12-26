@@ -27,10 +27,10 @@
 <br />
 
 1. Press **`Ctrl + Space`** from any app to open QuickNote.
-2. Type a quick thought (or press **`Shift + Enter`** for multi-line checklists and snippets) and press **`Enter`** to save.
+2. Type a quick thought (press **`Shift + Enter`** for newlines, or **`Ctrl + V`** to paste text or clipboard images as Markdown links) and press **`Enter`** to save.
 3. Press **`Esc`** (or click outside) to close without saving.
 
-By default, notes are appended as timestamped bullets (`- 14:30 ...`) to today's daily note — like `2026-12-25.md` — ready for **Obsidian Daily Notes**. Press **`Ctrl + D`** (or click the **DAILY** badge) anytime to save a note as its own `.md` file instead.
+By default, notes are appended as timestamped bullets (`- 14:30 ...`) to today's daily note — like `2026-12-25.md` — ready for **Obsidian Daily Notes**. Press **`Ctrl + D`** (or click the **DAILY** badge) anytime to save a note as its own `.md` file instead. *(The bottom bar also shows `Ctrl + S` reserved for a future feature.)*
 
 ---
 
@@ -40,7 +40,10 @@ By default, notes are appended as timestamped bullets (`- 14:30 ...`) to today's
 - **Opens instantly** — Runs quietly in the background using very little memory, so the popup appears the moment you hit `Ctrl + Space`.
 - **Daily Notes or individual files** — Appends timestamped bullets to `YYYY-MM-DD.md` by default, or switch to **New File** mode with `Ctrl + D` using custom filename patterns and templates.
 - **Multi-line ready** — Starts as a sleek single line and grows smoothly as you press `Shift + Enter` for lists, links, or pasted notes.
-- **Four built-in themes** — Switch between **Obsidian Dark**, **Light**, **Catppuccin Mocha**, and **System / Adwaita** right from Preferences.
+- **Clipboard image paste (source mode)** *(Linux)* — Press `Ctrl + V` with an image in your clipboard to insert plain Markdown links (no preview). Inside Obsidian vaults it respects `.obsidian/app.json` (`attachments/` + `![[...]]`), and images are only written to disk when you save.
+- **Realtime typewriter sounds** *(Linux, optional)* — Choose from 4 real recorded vintage typewriter packs (**1960s Mechanical**, **Olivetti Lettera 22**, **IBM Selectric II**, **Daisy Wheel**) with volume control, soft-knee clipping limiter, platen line-feed on `Shift + Enter`, analog return bell on `Enter`, and an optional 65-character margin bell.
+- **Analog typing feel** *(Linux)* — Switch on a monospace typewriter font (`Courier Prime` / `IBM Plex Mono` / `Nimbus Mono PS`), customize your welcome text, and view a live `Ln · words · lines` readout beside your save path.
+- **Five built-in themes** — Switch between **Obsidian Dark**, **Light**, **Paper Cream**, **Catppuccin Mocha**, and **System / Adwaita** right from Settings *(four on Windows)*.
 - **No clutter, no lock-in** — Saves plain Markdown files straight to any folder on your computer.
 
 ---
@@ -157,7 +160,7 @@ The single-file executable is written to `windows\dist\QuickNote.exe`.
 
 ## Customize
 
-Click the **settings icon** in the top-right corner of QuickNote to change how it looks and behaves — no config editing required.
+Click the **settings icon** in the top-right corner of QuickNote to change how it looks and behaves — no config editing required. On Linux, **Settings** opens as a unified translucent panel matching your active theme and opacity, displays the app version, and stays open when you click **Save & Apply** (`Saved ✓`).
 
 <div align="center">
   <img src="assets/preferences.png" alt="QuickNote Preferences window" width="540" />
@@ -167,15 +170,17 @@ Click the **settings icon** in the top-right corner of QuickNote to change how i
 
 | Option | What it does |
 | --- | --- |
-| **Notes Folder** | Choose where `.md` notes are saved using the text box or the native folder picker button |
-| **Daily Note Mode** | Append timestamped bullets to `YYYY-MM-DD.md` by default (toggle on the fly with `Ctrl + D`) |
-| **Filename Pattern** | Customize filenames in New File mode using `{date}`, `{time}`, `{timestamp}`, `{slug}`, etc. |
-| **Note Template** | Optional template for New File mode (e.g. YAML frontmatter with `{datetime}`, `{title}`, `{content}`) |
-| **Theme** | Pick from **Obsidian Dark**, **Light**, **Catppuccin Mocha**, or **System / Adwaita** |
-| **Card Width** | Make the popup narrower or wider (`380px` – `900px`) |
-| **Opacity** | Adjust how translucent or solid the card looks (`0.45` – `1.00`) |
-| **Close on Blur** | Automatically close the popup when you click outside it |
-| **Notifications** | Show a brief desktop notification when a note is saved |
+| **Notes folder** | Choose where `.md` notes and attachments are saved using the text box or **Browse** |
+| **Daily note mode** | Append timestamped bullets to `YYYY-MM-DD.md` by default (toggle on the fly with `Ctrl + D`) |
+| **Filename pattern** | Customize filenames in New File mode using `{date}`, `{time}`, `{timestamp}`, `{slug}`, etc., with **Undo** to restore the default |
+| **Note template** | Optional template for New File mode (e.g. YAML frontmatter with `{datetime}`, `{title}`, `{content}`), with **Undo** to clear |
+| **Welcome text *(Linux)*** | Customize the placeholder words shown in an empty note box, with **Undo** to restore `"Write a note…"` |
+| **Typewriter font *(Linux)*** | Use a monospace typewriter font (`Courier Prime` / `IBM Plex Mono` / `Nimbus Mono PS`) |
+| **Current line & counts *(Linux)*** | Show live `Ln · words · lines` at the top right (on by default) |
+| **Theme** | Pick from **Obsidian Dark**, **Light**, **Paper Cream** *(Linux)*, **Catppuccin Mocha**, or **System / Adwaita** |
+| **Width & opacity** | Adjust card width (`380px` – `900px`) and translucency (`0.45` – `1.00`) |
+| **Close on blur & notify** | Dismiss when clicking outside, and show a desktop notification when a note is saved |
+| **Typewriter sounds *(Linux)*** | Optional realtime recorded audio with **Sound Pack** switcher (4 packs), **Volume** slider (`0%` – `100%`), soft-knee **Limiter**, and 65-character **Line bell** |
 | **Global Hotkey *(Windows)*** | Customize the system-wide shortcut (default `Ctrl+Space`, validated live) |
 | **Start with Windows *(Windows)*** | Launch QuickNote silently in the system tray when you sign in |
 
