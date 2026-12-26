@@ -2163,8 +2163,7 @@ textview.qn-entry text selection {{
 }}
 
 .qn-prefs-card switch > image {{
-    color: transparent;
-    -gtk-icon-size: 0px;
+    opacity: 0;
 }}
 
 .qn-prefs-card button {{
