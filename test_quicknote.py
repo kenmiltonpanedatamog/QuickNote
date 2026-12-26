@@ -177,11 +177,16 @@ class TestQuickNote(unittest.TestCase):
         self.assertIn("textview.qn-entry", css)
         self.assertIn("textview.qn-entry text", css)
         self.assertIn(".qn-placeholder", css)
+        # Settings card matches main card translucency and theme gradient
+        prefs_block = css.split(".qn-prefs-card {", 1)[1].split("}", 1)[0]
+        self.assertIn("rgba(30, 30, 30, 0.800)", prefs_block)
+        self.assertIn("border-radius: 16px;", prefs_block)
 
     def test_build_css_all_theme_presets(self):
         expected_markers = {
             "obsidian": ("rgba(30, 30, 30, 0.850)", "#a882ff", "#1e1e1e"),
             "light": ("rgba(250, 250, 252, 0.850)", "#7c3aed", "#1e1e24"),
+            "paper": ("rgba(246, 240, 226, 0.850)", "#a63a2b", "#f4ede0"),
             "catppuccin": ("rgba(30, 30, 46, 0.850)", "#cba6f7", "#1e1e2e"),
             "adwaita": ("rgba(36, 36, 36, 0.850)", "#3584e4", "#242424"),
         }
@@ -288,9 +293,7 @@ class TestQuickNote(unittest.TestCase):
             prefs = PreferencesDialog(app)
             try:
                 self.assertIsInstance(prefs.btn_browse, quicknote.Gtk.Button)
-                self.assertEqual(
-                    prefs.btn_browse.get_icon_name(), "folder-open-symbolic"
-                )
+                self.assertEqual(prefs.btn_browse.get_label(), "Browse")
                 dir_box = prefs.entry_dir.get_parent()
                 self.assertIsInstance(dir_box, quicknote.Gtk.Box)
                 self.assertEqual(
@@ -729,6 +732,480 @@ class TestQuickNote(unittest.TestCase):
                 saved.read_text(encoding="utf-8"),
                 "---\ncreated: 2026-12-22T09:05:00\n---\n\nHello Config\n",
             )
+
+    def test_config_typewriter_sound_default_and_persistence(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            config_path = Path(tmpdir) / "config.ini"
+            default_cfg = quicknote.load_config(config_path)
+            self.assertFalse(default_cfg.typewriter_sound)
+
+            cfg_on = quicknote.Config(
+                notes_dir=Path(tmpdir) / "Notes",
+                typewriter_sound=True,
+                source=config_path,
+            )
+            quicknote.save_config_file(cfg_on)
+            self.assertIn("typewriter_sound = true", config_path.read_text(encoding="utf-8"))
+            self.assertTrue(quicknote.load_config(config_path).typewriter_sound)
+
+            cfg_off = quicknote.Config(
+                notes_dir=Path(tmpdir) / "Notes",
+                typewriter_sound=False,
+                source=config_path,
+            )
+            quicknote.save_config_file(cfg_off)
+            self.assertIn("typewriter_sound = false", config_path.read_text(encoding="utf-8"))
+            self.assertFalse(quicknote.load_config(config_path).typewriter_sound)
+            self.assertNotEqual(cfg_on, cfg_off)
+
+    def test_detect_attachment_target_obsidian_and_fallback(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir).resolve()
+
+            # Non-Obsidian folder -> <notes_dir>/attachments, standard Markdown links
+            plain = root / "plain_notes"
+            plain.mkdir()
+            attach, use_wiki = quicknote._detect_attachment_target(plain)
+            self.assertEqual(attach, plain / "attachments")
+            self.assertFalse(use_wiki)
+
+            # Obsidian vault with attachmentFolderPath="attachments"
+            vault = root / "Vault"
+            inbox = vault / "Inbox"
+            obsidian = vault / ".obsidian"
+            inbox.mkdir(parents=True)
+            obsidian.mkdir(parents=True)
+            (obsidian / "app.json").write_text(
+                '{"attachmentFolderPath": "attachments"}', encoding="utf-8"
+            )
+            attach, use_wiki = quicknote._detect_attachment_target(inbox)
+            self.assertEqual(attach, vault / "attachments")
+            self.assertTrue(use_wiki)
+
+            # Same-folder ("./") and useMarkdownLinks=true
+            (obsidian / "app.json").write_text(
+                '{"attachmentFolderPath": "./", "useMarkdownLinks": true}',
+                encoding="utf-8",
+            )
+            attach, use_wiki = quicknote._detect_attachment_target(inbox)
+            self.assertEqual(attach, inbox)
+            self.assertFalse(use_wiki)
+
+            # Empty attachmentFolderPath -> vault root
+            (obsidian / "app.json").write_text("{}", encoding="utf-8")
+            attach, use_wiki = quicknote._detect_attachment_target(inbox)
+            self.assertEqual(attach, vault)
+            self.assertTrue(use_wiki)
+
+    def test_image_filename_collision_and_link_formatting(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir).resolve()
+            notes_dir = root / "Inbox"
+            attach_dir = root / "attachments"
+            notes_dir.mkdir()
+            attach_dir.mkdir()
+            now = dt.datetime(2026, 12, 26, 12, 5, 9)
+
+            f1 = quicknote._generate_image_filename(attach_dir, ".png", now=now)
+            self.assertEqual(f1, "Pasted image 20261226120509.png")
+            (attach_dir / f1).write_bytes(b"existing")
+
+            f2 = quicknote._generate_image_filename(attach_dir, ".png", now=now)
+            self.assertEqual(f2, "Pasted image 20261226120509 1.png")
+
+            f3 = quicknote._generate_image_filename(attach_dir, ".png", now=now, reserved={f2})
+            self.assertEqual(f3, "Pasted image 20261226120509 2.png")
+
+            self.assertEqual(
+                quicknote._format_image_link(f1, notes_dir, attach_dir, True),
+                "![[Pasted image 20261226120509.png]]",
+            )
+            self.assertEqual(
+                quicknote._format_image_link(f1, notes_dir, attach_dir, False),
+                "![Pasted image 20261226120509.png](../attachments/Pasted%20image%2020261226120509.png)",
+            )
+
+    def test_write_pending_images_only_referenced(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault = Path(tmpdir).resolve()
+            inbox = vault / "Inbox"
+            (vault / ".obsidian").mkdir()
+            (vault / ".obsidian" / "app.json").write_text(
+                '{"attachmentFolderPath": "attachments"}', encoding="utf-8"
+            )
+            inbox.mkdir()
+
+            pending = {
+                "Pasted image 20261226120509.png": b"\x89PNG-keep",
+                "Pasted image 20261226120510.png": b"\x89PNG-dropped",
+            }
+            written = quicknote._write_pending_images(
+                inbox, "See ![[Pasted image 20261226120509.png]]", pending
+            )
+            self.assertEqual(len(written), 1)
+            self.assertEqual(written[0], vault / "attachments" / "Pasted image 20261226120509.png")
+            self.assertEqual(written[0].read_bytes(), b"\x89PNG-keep")
+            self.assertFalse((vault / "attachments" / "Pasted image 20261226120510.png").exists())
+
+            # Standard Markdown percent-encoded reference also resolves
+            pending_enc = {"Pasted image 20261226120511.png": b"\x89PNG-enc"}
+            written_enc = quicknote._write_pending_images(
+                inbox,
+                "![img](../attachments/Pasted%20image%2020261226120511.png)",
+                pending_enc,
+            )
+            self.assertEqual(len(written_enc), 1)
+            self.assertEqual(written_enc[0].read_bytes(), b"\x89PNG-enc")
+
+    def test_paste_image_source_mode_and_save(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        _, QuickNoteApplication = quicknote._create_ui_classes()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            vault = Path(tmpdir).resolve()
+            inbox = vault / "Inbox"
+            (vault / ".obsidian").mkdir()
+            (vault / ".obsidian" / "app.json").write_text(
+                '{"attachmentFolderPath": "attachments"}', encoding="utf-8"
+            )
+            inbox.mkdir()
+
+            cfg = quicknote.Config(notes_dir=inbox, notify=False, daily_note=True)
+            app = QuickNoteApplication(cfg, non_unique=True)
+            app.set_application_id("net.local.quicknote.test.imagepaste")
+            app.register(None)
+            app._build_window(present=False)
+            try:
+                fake_png = b"\x89PNG\r\n\x1a\nfake-image-bytes"
+                app._insert_pasted_image(fake_png, ".png")
+                text = app._get_entry_text()
+                self.assertTrue(text.startswith("![[Pasted image "))
+                self.assertTrue(text.endswith(".png]]"))
+                self.assertEqual(len(app._pending_images), 1)
+
+                # Source mode only: no child paintable / Picture preview added to TextView
+                self.assertIsNone(app.entry.get_first_child())
+                # Image is NOT written to disk yet before Enter
+                self.assertFalse((vault / "attachments").exists())
+
+                # Pressing Enter saves both the image file and the note text
+                app._on_entry_activate(app.entry)
+                saved_images = list((vault / "attachments").glob("Pasted image *.png"))
+                self.assertEqual(len(saved_images), 1)
+                self.assertEqual(saved_images[0].read_bytes(), fake_png)
+
+                saved_notes = list(inbox.glob("*.md"))
+                self.assertEqual(len(saved_notes), 1)
+                self.assertIn(text, saved_notes[0].read_text(encoding="utf-8"))
+
+                # Clearing (e.g. Esc cancel) drops staged images without writing orphans
+                app._insert_pasted_image(b"\x89PNG-orphan", ".png")
+                self.assertEqual(len(app._pending_images), 1)
+                app._clear_entry_text()
+                self.assertEqual(len(app._pending_images), 0)
+                self.assertEqual(len(list((vault / "attachments").glob("Pasted image *.png"))), 1)
+            finally:
+                if app.window is not None:
+                    app.window.destroy()
+
+    def test_typewriter_sound_assets_and_engine(self):
+        sounds_dir = quicknote._find_sounds_dir()
+        self.assertIsNotNone(sounds_dir)
+        assert sounds_dir is not None
+
+        engine = quicknote.TypewriterSoundEngine(sounds_dir)
+        self.assertTrue(engine._ensure_loaded())
+        self.assertEqual(engine._sample_rate, 48000)
+        self.assertGreaterEqual(len(engine._samples.get("key", [])), 4)
+        for kind in ("space", "backspace", "newline", "enter"):
+            self.assertIn(kind, engine._samples)
+
+        # Consecutive key strikes avoid repeating the exact same variation
+        prev = None
+        for _ in range(25):
+            sample_path, _ = engine._pick_sample("key")
+            if prev is not None:
+                self.assertNotEqual(sample_path, prev)
+            prev = sample_path
+
+    def test_typewriter_sound_key_triggers_and_prefs_switch(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        PreferencesDialog, QuickNoteApplication = quicknote._create_ui_classes()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            notes_dir = Path(tmpdir) / "Notes"
+            notes_dir.mkdir()
+            cfg = quicknote.Config(
+                notes_dir=notes_dir,
+                notify=False,
+                daily_note=False,
+                typewriter_sound=True,
+                source=Path(tmpdir) / "config.ini",
+            )
+            app = QuickNoteApplication(cfg, non_unique=True)
+            app.set_application_id("net.local.quicknote.test.sound")
+            app.register(None)
+            app._build_window(present=False)
+            prefs = PreferencesDialog(app)
+            try:
+                self.assertTrue(prefs.switch_typewriter_sound.get_active())
+
+                played: list[str] = []
+                with mock.patch.object(app, "_play_sound", side_effect=played.append):
+                    # Regular printable key
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_a, 0, 0)
+                    # Spacebar
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_space, 0, 0)
+                    # Backspace
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_BackSpace, 0, 0)
+                    # Shift+Enter -> newline next-page sound
+                    app._on_entry_key_pressed(
+                        None,
+                        quicknote.Gdk.KEY_Return,
+                        0,
+                        quicknote.Gdk.ModifierType.SHIFT_MASK,
+                    )
+                    # Ctrl+V and modifier-only Shift stay silent
+                    app._on_entry_key_pressed(
+                        None,
+                        quicknote.Gdk.KEY_v,
+                        0,
+                        quicknote.Gdk.ModifierType.CONTROL_MASK,
+                    )
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Shift_L, 0, 0)
+                    # Empty Enter does not ring the save bell
+                    app._clear_entry_text()
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Return, 0, 0)
+                    # Non-empty Enter rings the analog return bell
+                    app.entry.get_buffer().set_text("hello")
+                    app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Return, 0, 0)
+
+                self.assertEqual(
+                    played,
+                    ["key", "space", "backspace", "newline", "enter"],
+                )
+            finally:
+                prefs.destroy()
+                if app.window is not None:
+                    app.window.destroy()
+
+    def test_config_sound_pack_volume_limiter_bell_and_font(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            config_path = Path(tmpdir) / "config.ini"
+            default_cfg = quicknote.load_config(config_path)
+            self.assertEqual(default_cfg.sound_pack, "1960s-mechanical")
+            self.assertAlmostEqual(default_cfg.sound_volume, 0.80)
+            self.assertTrue(default_cfg.sound_limiter)
+            self.assertTrue(default_cfg.line_bell)
+            self.assertFalse(default_cfg.typewriter_font)
+
+            cfg = quicknote.Config(
+                notes_dir=Path(tmpdir) / "Notes",
+                theme="paper",
+                typewriter_sound=True,
+                sound_pack="olivetti-lettera-22",
+                sound_volume=0.45,
+                sound_limiter=False,
+                line_bell=False,
+                typewriter_font=True,
+                source=config_path,
+            )
+            quicknote.save_config_file(cfg)
+            loaded = quicknote.load_config(config_path)
+            self.assertEqual(loaded, cfg)
+            self.assertEqual(loaded.theme, "paper")
+            self.assertEqual(loaded.sound_pack, "olivetti-lettera-22")
+            self.assertAlmostEqual(loaded.sound_volume, 0.45)
+            self.assertFalse(loaded.sound_limiter)
+            self.assertFalse(loaded.line_bell)
+            self.assertTrue(loaded.typewriter_font)
+
+            # Unknown pack and out-of-range volume fall back/clamp safely
+            config_path.write_text(
+                "[general]\nsound_pack = unknown-pack\nsound_volume = 2.5\n",
+                encoding="utf-8",
+            )
+            clamped = quicknote.load_config(config_path)
+            self.assertEqual(clamped.sound_pack, "1960s-mechanical")
+            self.assertAlmostEqual(clamped.sound_volume, 1.0)
+
+    def test_all_four_sound_packs_load_and_switch(self):
+        expected_packs = (
+            "1960s-mechanical",
+            "olivetti-lettera-22",
+            "ibm-selectric-ii",
+            "daisy-wheel",
+        )
+        self.assertEqual(set(quicknote.SOUND_PACKS.keys()), set(expected_packs))
+        engine = quicknote.TypewriterSoundEngine(pack=expected_packs[0])
+        for pack in expected_packs:
+            engine.configure(pack=pack, volume=0.75, limiter=True)
+            self.assertTrue(engine._ensure_loaded(), f"pack failed to load: {pack}")
+            self.assertEqual(engine._sample_rate, 48000, f"unexpected rate for {pack}")
+            self.assertGreaterEqual(len(engine._samples.get("key", [])), 6, f"too few keys in {pack}")
+            for kind in ("space", "backspace", "newline", "enter", "bell"):
+                self.assertIn(kind, engine._samples, f"missing {kind} in {pack}")
+
+    def test_build_css_typewriter_font_toggle(self):
+        css_normal = quicknote.build_css(quicknote.Config(notes_dir=Path("/tmp"), typewriter_font=False))
+        css_mono = quicknote.build_css(quicknote.Config(notes_dir=Path("/tmp"), typewriter_font=True))
+        self.assertNotIn("Courier Prime", css_normal)
+        self.assertIn("Courier Prime", css_mono)
+        self.assertIn("IBM Plex Mono", css_mono)
+        self.assertIn(".qn-prefs-card scale > trough", css_mono)
+        self.assertIn(".qn-prefs-card switch > slider", css_mono)
+        self.assertIn(".qn-prefs-card spinbutton > button.down", css_mono)
+
+    def test_top_path_footer_hints_ctrl_s_and_line_bell(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        PreferencesDialog, QuickNoteApplication = quicknote._create_ui_classes()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            notes_dir = Path(tmpdir) / "Notes"
+            notes_dir.mkdir()
+            cfg = quicknote.Config(
+                notes_dir=notes_dir,
+                notify=False,
+                daily_note=False,
+                typewriter_sound=True,
+                sound_pack="ibm-selectric-ii",
+                sound_volume=0.6,
+                sound_limiter=True,
+                line_bell=True,
+                typewriter_font=True,
+                theme="paper",
+                source=Path(tmpdir) / "config.ini",
+            )
+            app = QuickNoteApplication(cfg, non_unique=True)
+            app.set_application_id("net.local.quicknote.test.analog")
+            app.register(None)
+            app._build_window(present=False)
+            prefs = PreferencesDialog(app)
+            try:
+                # Path row is in the top half (before field), footer holds only shortcut labels
+                children = []
+                child = app.card.get_first_child()
+                while child is not None:
+                    children.append(child)
+                    child = child.get_next_sibling()
+                path_row = app.path_label.get_parent()
+                self.assertLess(children.index(path_row), children.index(app.field))
+
+                def collect_labels(widget):
+                    found = []
+                    if isinstance(widget, quicknote.Gtk.Label):
+                        found.append(widget.get_text())
+                    c = widget.get_first_child()
+                    while c is not None:
+                        found.extend(collect_labels(c))
+                        c = c.get_next_sibling()
+                    return found
+
+                footer_labels = collect_labels(children[-1])
+                for key in ("Enter", "Shift+Enter", "Ctrl+D", "Ctrl+S", "Esc"):
+                    self.assertIn(key, footer_labels)
+                self.assertNotIn(quicknote._display_path(notes_dir), footer_labels)
+
+                # Ctrl+S is a no-op placeholder (consumes event, saves nothing)
+                app.entry.get_buffer().set_text("Draft text")
+                handled = app._on_key_pressed(
+                    None,
+                    quicknote.Gdk.KEY_s,
+                    0,
+                    quicknote.Gdk.ModifierType.CONTROL_MASK,
+                )
+                self.assertTrue(handled)
+                self.assertEqual(list(notes_dir.glob("*.md")), [])
+                self.assertEqual(app._get_entry_text(), "Draft text")
+
+                # Line bell rings once when crossing 65 chars on the same line
+                played: list[str] = []
+                with mock.patch.object(app, "_play_sound", side_effect=played.append):
+                    app._clear_entry_text()
+                    buf = app.entry.get_buffer()
+                    buf.insert_at_cursor("a" * 64)
+                    self.assertEqual(played, [])
+                    buf.insert_at_cursor("b")  # reaches 65 chars -> bell!
+                    self.assertEqual(played, ["bell"])
+                    buf.insert_at_cursor("c")  # 66 chars -> no second bell!
+                    self.assertEqual(played, ["bell"])
+
+                # Preferences controls reflect saved config
+                self.assertEqual(prefs._selected_sound_pack(), "ibm-selectric-ii")
+                self.assertAlmostEqual(prefs.scale_sound_volume.get_value(), 60.0)
+                self.assertTrue(prefs.switch_sound_limiter.get_active())
+                self.assertTrue(prefs.switch_line_bell.get_active())
+                self.assertTrue(prefs.switch_typewriter_font.get_active())
+                self.assertTrue(prefs.switch_show_stats.get_active())
+                self.assertFalse(hasattr(prefs, "btn_test_sound"))
+
+                # Reset filename pattern button restores default
+                prefs.entry_filename_pattern.set_text("{slug}.md")
+                prefs.btn_reset_pattern.emit("clicked")
+                self.assertEqual(
+                    prefs.entry_filename_pattern.get_text(),
+                    quicknote.DEFAULT_FILENAME_PATTERN,
+                )
+
+                # Save & Apply updates config live WITHOUT closing Preferences
+                app._prefs_dialog = prefs
+                prefs.switch_show_stats.set_active(False)
+                prefs._on_save_clicked(prefs.btn_save)
+                self.assertTrue(app._prefs_open)
+                self.assertFalse(prefs._cleaned_up)
+                self.assertEqual(prefs.btn_save.get_label(), "Saved ✓")
+                self.assertFalse(app.config.show_stats)
+                self.assertFalse(app.stats_label.get_visible())
+
+                # Re-enable stats and verify live current line + word/line counting
+                prefs.switch_show_stats.set_active(True)
+                prefs._on_save_clicked(prefs.btn_save)
+                self.assertTrue(app.stats_label.get_visible())
+                app._clear_entry_text()
+                self.assertEqual(app.stats_label.get_text(), "Ln 1 · 0 words · 0 lines")
+                app.entry.get_buffer().set_text("hello")
+                self.assertEqual(app.stats_label.get_text(), "Ln 1 · 1 word · 1 line")
+                buf = app.entry.get_buffer()
+                buf.set_text("hello world\nagain")
+                buf.place_cursor(buf.get_end_iter())
+                self.assertEqual(app.stats_label.get_text(), "Ln 2 · 3 words · 2 lines")
+                buf.place_cursor(buf.get_start_iter())
+                self.assertEqual(app.stats_label.get_text(), "Ln 1 · 3 words · 2 lines")
+
+                # Editable welcome text updates placeholder live and resets cleanly
+                prefs.entry_placeholder.set_text("Capture a spark…")
+                prefs._on_save_clicked(prefs.btn_save)
+                self.assertEqual(app.config.placeholder_text, "Capture a spark…")
+                self.assertEqual(app.placeholder_label.get_text(), "Capture a spark…")
+                prefs.btn_reset_placeholder.emit("clicked")
+                self.assertEqual(
+                    prefs.entry_placeholder.get_text(),
+                    quicknote.DEFAULT_PLACEHOLDER_TEXT,
+                )
+
+                # Undo button for note template clears template back to default empty
+                prefs.entry_note_template.set_text("---\n---\n{content}")
+                prefs.btn_reset_template.emit("clicked")
+                self.assertEqual(prefs.entry_note_template.get_text(), "")
+                self.assertEqual(prefs.btn_reset_pattern.get_label(), "Undo")
+                self.assertEqual(prefs.btn_reset_template.get_label(), "Undo")
+                self.assertEqual(prefs.btn_reset_placeholder.get_label(), "Undo")
+
+                # Unified Settings view (no sidebar/navbar, version in header)
+                self.assertFalse(hasattr(prefs, "settings_stack"))
+                self.assertFalse(hasattr(prefs, "_nav_rows"))
+                self.assertEqual(prefs.lbl_section_title.get_text(), "Settings")
+                self.assertEqual(prefs.lbl_version.get_text(), f"QuickNote v{quicknote.VERSION}")
+            finally:
+                prefs.destroy()
+                if app.window is not None:
+                    app.window.destroy()
 
 
 if __name__ == "__main__":

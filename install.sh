@@ -32,10 +32,16 @@ cp "${SCRIPT_DIR}/quicknote" "${INSTALL_DIR}/${BINARY_NAME}"
 chmod +x "${INSTALL_DIR}/${BINARY_NAME}"
 echo "    Installed binary to ${INSTALL_DIR}/${BINARY_NAME}"
 
-# 3. Copy icon
+# 3. Copy icon and sound assets
 if [[ -f "${SCRIPT_DIR}/assets/quicknote.svg" ]]; then
     cp "${SCRIPT_DIR}/assets/quicknote.svg" "${ICON_DIR}/quicknote.svg"
     echo "    Installed icon to ${ICON_DIR}/quicknote.svg"
+fi
+if [[ -d "${SCRIPT_DIR}/assets/sounds" ]]; then
+    SOUNDS_DIR="${HOME}/.local/share/quicknote/sounds"
+    mkdir -p "${SOUNDS_DIR}"
+    cp -rf "${SCRIPT_DIR}/assets/sounds/"* "${SOUNDS_DIR}/"
+    echo "    Installed sound assets to ${SOUNDS_DIR}"
 fi
 
 # 4. Create default config if missing

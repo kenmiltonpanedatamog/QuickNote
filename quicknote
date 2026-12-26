@@ -14,7 +14,7 @@ import sys
 
 APP_ID = "net.local.quicknote"
 APP_NAME = "QuickNote"
-VERSION = "1.0.0"
+VERSION = "1.14.0"
 
 DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
 DEFAULT_WIDTH = 520
@@ -22,9 +22,20 @@ DEFAULT_OPACITY = 0.88
 DEFAULT_THEME = "obsidian"
 DEFAULT_FILENAME_PATTERN = "{date}_{time}_{slug}.md"
 DEFAULT_NOTE_TEMPLATE = ""
+DEFAULT_PLACEHOLDER_TEXT = "Write a note…"
+DEFAULT_SOUND_PACK = "1960s-mechanical"
+DEFAULT_SOUND_VOLUME = 0.80
+LINE_BELL_COLUMN = 65
 CARD_MARGIN = 20
 MIN_WIDTH, MAX_WIDTH = 380, 900
 MIN_OPACITY, MAX_OPACITY = 0.45, 1.0
+
+SOUND_PACKS: dict[str, str] = {
+    "1960s-mechanical": "1960s Mechanical",
+    "olivetti-lettera-22": "Olivetti Lettera 22",
+    "ibm-selectric-ii": "IBM Selectric II",
+    "daisy-wheel": "Daisy Wheel",
+}
 
 THEMES: dict[str, dict[str, str]] = {
     "obsidian": {
@@ -64,6 +75,8 @@ THEMES: dict[str, dict[str, str]] = {
         "status_hint_bg": "rgba(234, 179, 8, 0.10)",
         "status_hint_border": "rgba(250, 204, 21, 0.24)",
         "prefs_bg": "#1e1e1e",
+        "sidebar_bg": "#181818",
+        "divider": "rgba(255, 255, 255, 0.08)",
         "prefs_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%)",
         "prefs_border": "rgba(168, 130, 255, 0.24)",
         "prefs_label_fg": "#b8b8c0",
@@ -120,6 +133,8 @@ THEMES: dict[str, dict[str, str]] = {
         "status_hint_bg": "rgba(234, 179, 8, 0.14)",
         "status_hint_border": "rgba(202, 138, 4, 0.30)",
         "prefs_bg": "#fafafc",
+        "sidebar_bg": "#f0f0f5",
+        "divider": "rgba(30, 30, 36, 0.10)",
         "prefs_grad": "linear-gradient(180deg, rgba(124, 58, 237, 0.04), rgba(255, 255, 255, 0.0) 32%)",
         "prefs_border": "rgba(124, 58, 237, 0.20)",
         "prefs_label_fg": "#4a4a5a",
@@ -138,6 +153,64 @@ THEMES: dict[str, dict[str, str]] = {
         "suggested_border": "#6d28d9",
         "suggested_hover_bg": "#6d28d9",
         "suggested_active_bg": "#5b21b6",
+    },
+    "paper": {
+        "label": "Paper Cream",
+        "card_bg_rgb": "246, 240, 226",
+        "card_grad": "linear-gradient(180deg, rgba(166, 58, 43, 0.035), rgba(214, 198, 168, 0.08) 100%)",
+        "card_border": "rgba(120, 96, 68, 0.28)",
+        "card_shadow": "0 10px 24px rgba(56, 40, 24, 0.18), 0 2px 6px rgba(56, 40, 24, 0.10)",
+        "fg": "#2b241d",
+        "accent": "#a63a2b",
+        "title_fg": "#231c15",
+        "badge_fg": "#8a2f22",
+        "badge_bg": "rgba(166, 58, 43, 0.10)",
+        "badge_border": "rgba(166, 58, 43, 0.28)",
+        "icon_btn_fg": "rgba(86, 70, 52, 0.82)",
+        "icon_btn_active_bg": "rgba(166, 58, 43, 0.16)",
+        "field_bg": "#fbf7ee",
+        "field_border": "rgba(104, 82, 58, 0.20)",
+        "field_shadow": "inset 0 1px 2px rgba(56, 40, 24, 0.06)",
+        "field_focus_bg": "#fffcf5",
+        "field_focus_border": "rgba(166, 58, 43, 0.68)",
+        "field_focus_ring": "rgba(166, 58, 43, 0.14)",
+        "field_error_border": "rgba(185, 28, 28, 0.78)",
+        "field_error_ring": "rgba(185, 28, 28, 0.14)",
+        "selection_bg": "rgba(166, 58, 43, 0.22)",
+        "selection_fg": "#231c15",
+        "placeholder_fg": "rgba(122, 106, 86, 0.74)",
+        "folder_icon_fg": "rgba(140, 88, 52, 0.85)",
+        "path_fg": "rgba(92, 76, 58, 0.90)",
+        "hint_fg": "rgba(110, 94, 74, 0.88)",
+        "key_bg": "rgba(120, 96, 68, 0.09)",
+        "key_border": "rgba(120, 96, 68, 0.24)",
+        "status_error_fg": "#991b1b",
+        "status_error_bg": "rgba(185, 28, 28, 0.09)",
+        "status_error_border": "rgba(185, 28, 28, 0.28)",
+        "status_hint_fg": "#854d0e",
+        "status_hint_bg": "rgba(202, 138, 4, 0.12)",
+        "status_hint_border": "rgba(161, 98, 7, 0.28)",
+        "prefs_bg": "#f4ede0",
+        "sidebar_bg": "#eae1cf",
+        "divider": "rgba(104, 82, 58, 0.18)",
+        "prefs_grad": "linear-gradient(180deg, rgba(166, 58, 43, 0.03), rgba(214, 198, 168, 0.05) 100%)",
+        "prefs_border": "rgba(120, 96, 68, 0.28)",
+        "prefs_label_fg": "#574736",
+        "prefs_input_bg": "#fcf8f0",
+        "prefs_input_border": "#cfc2aa",
+        "prefs_focus_ring": "rgba(166, 58, 43, 0.18)",
+        "switch_bg": "#d6cbb6",
+        "switch_border": "#bfb096",
+        "switch_checked_bg": "#a63a2b",
+        "btn_bg": "#ede4d3",
+        "btn_border": "#cfc2aa",
+        "btn_hover_bg": "#e4d8c3",
+        "btn_hover_border": "rgba(166, 58, 43, 0.40)",
+        "suggested_bg": "#a63a2b",
+        "suggested_fg": "#fffaf2",
+        "suggested_border": "#8a2f22",
+        "suggested_hover_bg": "#b84433",
+        "suggested_active_bg": "#8a2f22",
     },
     "catppuccin": {
         "label": "Catppuccin Mocha",
@@ -176,6 +249,8 @@ THEMES: dict[str, dict[str, str]] = {
         "status_hint_bg": "rgba(249, 226, 175, 0.12)",
         "status_hint_border": "rgba(249, 226, 175, 0.28)",
         "prefs_bg": "#1e1e2e",
+        "sidebar_bg": "#181825",
+        "divider": "rgba(180, 190, 254, 0.12)",
         "prefs_grad": "linear-gradient(180deg, rgba(203, 166, 247, 0.05), rgba(30, 30, 46, 0.0) 32%)",
         "prefs_border": "rgba(203, 166, 247, 0.24)",
         "prefs_label_fg": "#a6adc8",
@@ -232,6 +307,8 @@ THEMES: dict[str, dict[str, str]] = {
         "status_hint_bg": "rgba(246, 211, 45, 0.12)",
         "status_hint_border": "rgba(248, 228, 92, 0.28)",
         "prefs_bg": "#242424",
+        "sidebar_bg": "#1d1d1d",
+        "divider": "rgba(255, 255, 255, 0.10)",
         "prefs_grad": "linear-gradient(180deg, rgba(53, 132, 228, 0.05), rgba(36, 36, 36, 0.0) 32%)",
         "prefs_border": "rgba(255, 255, 255, 0.14)",
         "prefs_label_fg": "#deddda",
@@ -414,6 +491,14 @@ class Config:
         "daily_note",
         "filename_pattern",
         "note_template",
+        "typewriter_sound",
+        "sound_pack",
+        "sound_volume",
+        "sound_limiter",
+        "line_bell",
+        "typewriter_font",
+        "show_stats",
+        "placeholder_text",
         "source",
     )
 
@@ -429,6 +514,14 @@ class Config:
         daily_note: bool = True,
         filename_pattern: str = DEFAULT_FILENAME_PATTERN,
         note_template: str = DEFAULT_NOTE_TEMPLATE,
+        typewriter_sound: bool = False,
+        sound_pack: str = DEFAULT_SOUND_PACK,
+        sound_volume: float = DEFAULT_SOUND_VOLUME,
+        sound_limiter: bool = True,
+        line_bell: bool = True,
+        typewriter_font: bool = False,
+        show_stats: bool = True,
+        placeholder_text: str = DEFAULT_PLACEHOLDER_TEXT,
     ) -> None:
         object.__setattr__(self, "notes_dir", notes_dir)
         object.__setattr__(self, "width", width)
@@ -443,6 +536,24 @@ class Config:
             "note_template",
             note_template if note_template is not None else DEFAULT_NOTE_TEMPLATE,
         )
+        object.__setattr__(self, "typewriter_sound", bool(typewriter_sound))
+        pack_key = (sound_pack or DEFAULT_SOUND_PACK).strip().lower()
+        object.__setattr__(
+            self,
+            "sound_pack",
+            pack_key if pack_key in SOUND_PACKS else DEFAULT_SOUND_PACK,
+        )
+        try:
+            vol = max(0.0, min(1.0, float(sound_volume)))
+        except (TypeError, ValueError):
+            vol = DEFAULT_SOUND_VOLUME
+        object.__setattr__(self, "sound_volume", vol)
+        object.__setattr__(self, "sound_limiter", bool(sound_limiter))
+        object.__setattr__(self, "line_bell", bool(line_bell))
+        object.__setattr__(self, "typewriter_font", bool(typewriter_font))
+        object.__setattr__(self, "show_stats", bool(show_stats))
+        clean_ph = (placeholder_text or "").strip() or DEFAULT_PLACEHOLDER_TEXT
+        object.__setattr__(self, "placeholder_text", clean_ph)
         object.__setattr__(self, "source", source)
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -461,6 +572,14 @@ class Config:
             and self.daily_note == other.daily_note
             and self.filename_pattern == other.filename_pattern
             and self.note_template == other.note_template
+            and self.typewriter_sound == other.typewriter_sound
+            and self.sound_pack == other.sound_pack
+            and abs(self.sound_volume - other.sound_volume) < 1e-6
+            and self.sound_limiter == other.sound_limiter
+            and self.line_bell == other.line_bell
+            and self.typewriter_font == other.typewriter_font
+            and self.show_stats == other.show_stats
+            and self.placeholder_text == other.placeholder_text
             and self.source == other.source
         )
 
@@ -470,7 +589,11 @@ class Config:
             f"opacity={self.opacity!r}, theme={self.theme!r}, "
             f"close_on_blur={self.close_on_blur!r}, notify={self.notify!r}, "
             f"daily_note={self.daily_note!r}, filename_pattern={self.filename_pattern!r}, "
-            f"note_template={self.note_template!r}, source={self.source!r})"
+            f"note_template={self.note_template!r}, typewriter_sound={self.typewriter_sound!r}, "
+            f"sound_pack={self.sound_pack!r}, sound_volume={self.sound_volume!r}, "
+            f"sound_limiter={self.sound_limiter!r}, line_bell={self.line_bell!r}, "
+            f"typewriter_font={self.typewriter_font!r}, show_stats={self.show_stats!r}, "
+            f"placeholder_text={self.placeholder_text!r}, source={self.source!r})"
         )
 
 
@@ -580,6 +703,18 @@ def load_config(path: Path | None = None) -> Config:
     close_on_blur = _as_bool(general.get("close_on_blur", "true"), True)
     notify = _as_bool(general.get("notify", "true"), True)
     daily_note = _as_bool(general.get("daily_note", "true"), True)
+    typewriter_sound = _as_bool(general.get("typewriter_sound", "false"), False)
+    raw_pack = general.get("sound_pack", DEFAULT_SOUND_PACK).strip().lower()
+    sound_pack = raw_pack if raw_pack in SOUND_PACKS else DEFAULT_SOUND_PACK
+    try:
+        sound_volume = max(0.0, min(1.0, float(general.get("sound_volume", DEFAULT_SOUND_VOLUME))))
+    except (TypeError, ValueError):
+        sound_volume = DEFAULT_SOUND_VOLUME
+    sound_limiter = _as_bool(general.get("sound_limiter", "true"), True)
+    line_bell = _as_bool(general.get("line_bell", "true"), True)
+    typewriter_font = _as_bool(appearance.get("typewriter_font", "false"), False)
+    show_stats = _as_bool(appearance.get("show_stats", "true"), True)
+    placeholder_text = appearance.get("placeholder_text", "").strip() or DEFAULT_PLACEHOLDER_TEXT
 
     raw_pattern = general.get("filename_pattern", "").strip()
     if raw_pattern:
@@ -600,6 +735,14 @@ def load_config(path: Path | None = None) -> Config:
         daily_note=daily_note,
         filename_pattern=filename_pattern,
         note_template=note_template,
+        typewriter_sound=typewriter_sound,
+        sound_pack=sound_pack,
+        sound_volume=sound_volume,
+        sound_limiter=sound_limiter,
+        line_bell=line_bell,
+        typewriter_font=typewriter_font,
+        show_stats=show_stats,
+        placeholder_text=placeholder_text,
     )
 
 
@@ -628,10 +771,18 @@ def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> No
     parser.set("general", "daily_note", "true" if config.daily_note else "false")
     parser.set("general", "filename_pattern", config.filename_pattern or DEFAULT_FILENAME_PATTERN)
     parser.set("general", "note_template", _escape_template(config.note_template))
+    parser.set("general", "typewriter_sound", "true" if config.typewriter_sound else "false")
+    parser.set("general", "sound_pack", config.sound_pack)
+    parser.set("general", "sound_volume", f"{config.sound_volume:.2f}")
+    parser.set("general", "sound_limiter", "true" if config.sound_limiter else "false")
+    parser.set("general", "line_bell", "true" if config.line_bell else "false")
 
     parser.set("appearance", "width", str(config.width))
     parser.set("appearance", "opacity", f"{config.opacity:.2f}")
     parser.set("appearance", "theme", config.theme)
+    parser.set("appearance", "typewriter_font", "true" if config.typewriter_font else "false")
+    parser.set("appearance", "show_stats", "true" if config.show_stats else "false")
+    parser.set("appearance", "placeholder_text", config.placeholder_text)
 
     try:
         with open(config_file, "w", encoding="utf-8") as f:
@@ -817,6 +968,617 @@ def append_daily_note(notes_dir: Path, text: str, now: dt.datetime | None = None
 
 
 # ---------------------------------------------------------------------------
+# Clipboard image attachment helpers (source mode, Obsidian-aware)
+# ---------------------------------------------------------------------------
+
+IMAGE_MIME_TYPES: tuple[tuple[str, str], ...] = (
+    ("image/png", ".png"),
+    ("image/jpeg", ".jpg"),
+    ("image/webp", ".webp"),
+    ("image/gif", ".gif"),
+    ("image/bmp", ".bmp"),
+    ("image/x-png", ".png"),
+)
+MAX_PASTED_IMAGE_BYTES = 50 * 1024 * 1024
+
+
+def _detect_attachment_target(notes_dir: Path) -> tuple[Path, bool]:
+    """Return (attachments_dir, use_wikilink) for the given notes folder.
+
+    When notes_dir sits inside an Obsidian vault (an ancestor contains .obsidian/),
+    respect .obsidian/app.json's attachmentFolderPath and useMarkdownLinks settings.
+    Otherwise store images in <notes_dir>/attachments and emit standard Markdown links.
+    """
+    import json
+    from pathlib import Path
+
+    resolved = Path(notes_dir).expanduser().resolve()
+    for candidate in (resolved, *resolved.parents):
+        obsidian_dir = candidate / ".obsidian"
+        if obsidian_dir.is_dir():
+            use_md_links = False
+            raw_attach = ""
+            app_json = obsidian_dir / "app.json"
+            if app_json.is_file():
+                try:
+                    data = json.loads(app_json.read_text(encoding="utf-8"))
+                    if isinstance(data, dict):
+                        use_md_links = bool(data.get("useMarkdownLinks", False))
+                        val = data.get("attachmentFolderPath", "")
+                        if isinstance(val, str):
+                            raw_attach = val.strip()
+                except Exception as exc:
+                    _debug(f"could not read {app_json}: {exc}")
+
+            if not raw_attach or raw_attach == "/":
+                attach_dir = candidate
+            elif raw_attach in (".", "./"):
+                attach_dir = resolved
+            elif raw_attach.startswith("./"):
+                attach_dir = (resolved / raw_attach[2:]).resolve()
+            else:
+                attach_dir = (candidate / raw_attach.lstrip("/")).resolve()
+            return attach_dir, not use_md_links
+
+    return resolved / "attachments", False
+
+
+def _generate_image_filename(
+    attachments_dir: Path,
+    ext: str,
+    now: dt.datetime | None = None,
+    reserved: set[str] | None = None,
+) -> str:
+    """Generate a unique Obsidian-style pasted image filename."""
+    import datetime as dt_mod
+
+    now = now or dt_mod.datetime.now()
+    ext = ext if ext.startswith(".") else f".{ext}"
+    base = f"Pasted image {now:%Y%m%d%H%M%S}"
+    taken = reserved or set()
+    for counter in range(0, 10_000):
+        name = f"{base}{ext}" if counter == 0 else f"{base} {counter}{ext}"
+        if name not in taken and not (attachments_dir / name).exists():
+            return name
+    raise OSError("could not find an unused image filename")
+
+
+def _format_image_link(
+    filename: str,
+    notes_dir: Path,
+    attachments_dir: Path,
+    use_wikilink: bool,
+) -> str:
+    """Format an image reference in pure Markdown source mode."""
+    if use_wikilink:
+        return f"![[{filename}]]"
+    import urllib.parse
+    from pathlib import Path
+
+    rel = os.path.relpath(attachments_dir / filename, Path(notes_dir).expanduser().resolve())
+    rel_posix = rel.replace(os.sep, "/")
+    encoded = urllib.parse.quote(rel_posix, safe="/-_.~")
+    return f"![{filename}]({encoded})"
+
+
+def _write_pending_images(
+    notes_dir: Path,
+    text: str,
+    pending_images: dict[str, bytes],
+) -> list[Path]:
+    """Write pending pasted images that are still referenced in text."""
+    if not pending_images:
+        return []
+    import urllib.parse
+
+    attachments_dir, _ = _detect_attachment_target(notes_dir)
+    written: list[Path] = []
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
+
+    for filename, data in pending_images.items():
+        encoded_name = urllib.parse.quote(filename, safe="")
+        if filename not in text and encoded_name not in text:
+            continue
+        attachments_dir.mkdir(parents=True, exist_ok=True)
+        path = attachments_dir / filename
+        try:
+            fd = os.open(path, flags, 0o666)
+        except FileExistsError:
+            _debug(f"image already exists, skipping overwrite: {path}")
+            continue
+        try:
+            with os.fdopen(fd, "wb") as handle:
+                handle.write(data)
+                handle.flush()
+                os.fsync(handle.fileno())
+        except BaseException:
+            try:
+                path.unlink()
+            except OSError:
+                pass
+            raise
+        written.append(path)
+        _debug(f"saved pasted image: {path}")
+    return written
+
+
+# ---------------------------------------------------------------------------
+# Realtime polyphonic typewriter sound engine
+# ---------------------------------------------------------------------------
+
+def _find_sounds_dir(pack: str = DEFAULT_SOUND_PACK) -> Path | None:
+    from pathlib import Path
+
+    pack_key = (pack or DEFAULT_SOUND_PACK).strip().lower()
+    bases = (
+        Path(__file__).resolve().parent / "assets" / "sounds",
+        Path.home() / ".local" / "share" / "quicknote" / "sounds",
+    )
+    for base in bases:
+        candidate = base / pack_key
+        try:
+            if candidate.is_dir() and any(candidate.glob("*.wav")):
+                return candidate
+        except OSError:
+            continue
+    for base in bases:
+        fallback = base / DEFAULT_SOUND_PACK
+        try:
+            if fallback.is_dir() and any(fallback.glob("*.wav")):
+                return fallback
+        except OSError:
+            continue
+    for base in bases:
+        try:
+            if base.is_dir() and any(base.glob("*.wav")):
+                return base
+        except OSError:
+            continue
+    return None
+
+
+class TypewriterSoundEngine:
+    """Low-latency polyphonic mechanical typewriter audio mixer.
+
+    Streams 48 kHz s16le mono PCM over a persistent libpulse-simple stream
+    (PulseAudio / PipeWire) in a background thread so rapid typing mixes
+    naturally with ~10-20ms latency and zero subprocess spawn overhead.
+    Supports switchable sound packs, master volume, and an optional
+    soft-knee limiter to prevent clipping on rapid overlapping keystrokes.
+    """
+
+    SAMPLE_RATE = 48000
+    CHUNK_FRAMES = 256
+    IDLE_CLOSE_SECONDS = 4.0
+
+    def __init__(
+        self,
+        sounds_dir: Path | None = None,
+        pack: str = DEFAULT_SOUND_PACK,
+        volume: float = DEFAULT_SOUND_VOLUME,
+        limiter: bool = True,
+    ) -> None:
+        import threading
+
+        self._pack = (pack or DEFAULT_SOUND_PACK).strip().lower()
+        if self._pack not in SOUND_PACKS:
+            self._pack = DEFAULT_SOUND_PACK
+        self._explicit_dir = sounds_dir is not None
+        self._sounds_dir = sounds_dir if sounds_dir is not None else _find_sounds_dir(self._pack)
+        self._volume = max(0.0, min(1.0, float(volume)))
+        self._limiter = bool(limiter)
+        self._sample_rate = self.SAMPLE_RATE
+        self._lock = threading.Lock()
+        self._wake = threading.Event()
+        self._samples: dict[str, list[tuple[Path, object]]] = {}
+        self._loaded = False
+        self._last_key_idx = -1
+        self._voices: list[list[object]] = []  # [array('h'), pos, gain]
+        self._thread: threading.Thread | None = None
+        self._stop = False
+        self._drain_on_stop = False
+        self._pulse = None
+        self._pulse_unavailable = False
+        self._pa_handle = None
+        self._sample_spec = None
+        self._buffer_attr = None
+        self._ctypes = None
+        self._fallback_player: str | None = None
+        self._fallback_checked = False
+
+    def configure(
+        self,
+        pack: str | None = None,
+        volume: float | None = None,
+        limiter: bool | None = None,
+    ) -> None:
+        if volume is not None:
+            self._volume = max(0.0, min(1.0, float(volume)))
+        if limiter is not None:
+            self._limiter = bool(limiter)
+        if pack is not None:
+            pack_key = pack.strip().lower()
+            if pack_key not in SOUND_PACKS:
+                pack_key = DEFAULT_SOUND_PACK
+            if pack_key != self._pack:
+                self._pack = pack_key
+                if not self._explicit_dir:
+                    self._sounds_dir = _find_sounds_dir(pack_key)
+                with self._lock:
+                    self._voices.clear()
+                    self._samples = {}
+                    self._loaded = False
+                    self._last_key_idx = -1
+                if self._pa_handle is not None:
+                    self._close_stream()
+
+    def _ensure_loaded(self) -> bool:
+        if self._loaded:
+            return bool(self._samples)
+        self._loaded = True
+        sounds_dir = self._sounds_dir
+        if sounds_dir is None or not sounds_dir.is_dir():
+            _debug("typewriter sounds directory not found")
+            return False
+
+        import array
+        import wave
+
+        def read_wav(wav_path: Path):
+            with wave.open(str(wav_path), "rb") as wf:
+                if wf.getsampwidth() != 2 or wf.getnchannels() != 1:
+                    return None
+                rate = wf.getframerate()
+                raw = wf.readframes(wf.getnframes())
+            pcm = array.array("h")
+            pcm.frombytes(raw)
+            if sys.byteorder != "little":
+                pcm.byteswap()
+            return rate, pcm
+
+        detected_rate: int | None = None
+        loaded: dict[str, list[tuple[Path, object]]] = {}
+        key_files = sorted(sounds_dir.glob("key_*.wav"))
+        key_items = []
+        for path in key_files:
+            try:
+                res = read_wav(path)
+                if res:
+                    rate, pcm = res
+                    if detected_rate is None:
+                        detected_rate = rate
+                    key_items.append((path, pcm))
+            except Exception as exc:
+                _debug(f"failed to load sound {path}: {exc}")
+        if key_items:
+            loaded["key"] = key_items
+
+        for name in ("space", "backspace", "newline", "enter", "bell"):
+            path = sounds_dir / f"{name}.wav"
+            if path.is_file():
+                try:
+                    res = read_wav(path)
+                    if res:
+                        rate, pcm = res
+                        if detected_rate is None:
+                            detected_rate = rate
+                        loaded[name] = [(path, pcm)]
+                except Exception as exc:
+                    _debug(f"failed to load sound {path}: {exc}")
+
+        if detected_rate:
+            self._sample_rate = detected_rate
+        self._samples = loaded
+        _debug(f"loaded typewriter sounds ({self._sample_rate} Hz): { {k: len(v) for k, v in loaded.items()} }")
+        return bool(loaded)
+
+    def _init_pulse(self) -> bool:
+        if self._pulse is not None:
+            return True
+        if self._pulse_unavailable:
+            return False
+        import ctypes
+
+        class PaSampleSpec(ctypes.Structure):
+            _fields_ = [
+                ("format", ctypes.c_int32),
+                ("rate", ctypes.c_uint32),
+                ("channels", ctypes.c_uint8),
+            ]
+
+        class PaBufferAttr(ctypes.Structure):
+            _fields_ = [
+                ("maxlength", ctypes.c_uint32),
+                ("tlength", ctypes.c_uint32),
+                ("prebuf", ctypes.c_uint32),
+                ("minreq", ctypes.c_uint32),
+                ("fragsize", ctypes.c_uint32),
+            ]
+
+        try:
+            lib = ctypes.CDLL("libpulse-simple.so.0")
+            lib.pa_simple_new.argtypes = [
+                ctypes.c_char_p,
+                ctypes.c_char_p,
+                ctypes.c_int,
+                ctypes.c_char_p,
+                ctypes.c_char_p,
+                ctypes.POINTER(PaSampleSpec),
+                ctypes.c_void_p,
+                ctypes.POINTER(PaBufferAttr),
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            lib.pa_simple_new.restype = ctypes.c_void_p
+            lib.pa_simple_write.argtypes = [
+                ctypes.c_void_p,
+                ctypes.c_void_p,
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_int),
+            ]
+            lib.pa_simple_write.restype = ctypes.c_int
+            lib.pa_simple_drain.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int)]
+            lib.pa_simple_drain.restype = ctypes.c_int
+            lib.pa_simple_free.argtypes = [ctypes.c_void_p]
+            lib.pa_simple_free.restype = None
+        except OSError as exc:
+            _debug(f"libpulse-simple unavailable: {exc}")
+            self._pulse_unavailable = True
+            return False
+
+        # PA_SAMPLE_S16LE = 3; tlength ~23ms for snappy realtime keystrokes
+        byte_tlength = self.CHUNK_FRAMES * 4 * 2
+        self._ctypes = ctypes
+        self._sample_spec = PaSampleSpec(3, self._sample_rate, 1)
+        self._buffer_attr = PaBufferAttr(
+            byte_tlength * 2,
+            byte_tlength,
+            0xFFFFFFFF,
+            self.CHUNK_FRAMES * 2,
+            0xFFFFFFFF,
+        )
+        self._pulse = lib
+        return True
+
+    def _open_stream(self) -> bool:
+        if self._pa_handle is not None:
+            return True
+        if not self._init_pulse():
+            return False
+        ct = self._ctypes
+        err = ct.c_int(0)
+        # PA_STREAM_PLAYBACK = 1
+        handle = self._pulse.pa_simple_new(
+            None,
+            b"QuickNote",
+            1,
+            None,
+            b"typewriter",
+            ct.byref(self._sample_spec),
+            None,
+            ct.byref(self._buffer_attr),
+            ct.byref(err),
+        )
+        if not handle:
+            _debug(f"pa_simple_new failed (err={err.value})")
+            return False
+        self._pa_handle = handle
+        return True
+
+    def _close_stream(self) -> None:
+        if self._pa_handle is not None and self._pulse is not None:
+            try:
+                self._pulse.pa_simple_free(self._pa_handle)
+            except Exception:
+                pass
+            self._pa_handle = None
+
+    def _ensure_thread(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        import threading
+
+        self._stop = False
+        t = threading.Thread(target=self._run_loop, name="quicknote-audio", daemon=True)
+        self._thread = t
+        t.start()
+
+    def warmup(self) -> None:
+        """Pre-load samples and open audio stream before the first keystroke."""
+        if not self._ensure_loaded():
+            return
+        if self._init_pulse():
+            self._ensure_thread()
+            self._wake.set()
+
+    def _pick_sample(self, kind: str) -> tuple[Path, object] | None:
+        pool = self._samples.get(kind) or self._samples.get("key")
+        if not pool:
+            return None
+        if kind == "key" and len(pool) > 1:
+            import random
+
+            idx = random.randrange(len(pool))
+            if idx == self._last_key_idx:
+                idx = (idx + 1 + random.randrange(len(pool) - 1)) % len(pool)
+            self._last_key_idx = idx
+            return pool[idx]
+        return pool[0]
+
+    def play(self, kind: str) -> None:
+        """Trigger a typewriter sound immediately with zero UI blocking."""
+        if not self._ensure_loaded():
+            return
+        picked = self._pick_sample(kind)
+        if picked is None:
+            return
+        path, pcm = picked
+
+        if self._pulse_unavailable:
+            self._play_subprocess(path)
+            return
+
+        if not self._init_pulse():
+            self._play_subprocess(path)
+            return
+
+        import random
+
+        if kind == "key":
+            gain = random.uniform(0.90, 1.06)
+        elif kind == "bell":
+            gain = 0.55
+        else:
+            gain = 1.0
+        with self._lock:
+            # Cap polyphony gently to prevent clipping during key-repeat bursts
+            if len(self._voices) >= 16:
+                self._voices.pop(0)
+            self._voices.append([pcm, 0, gain])
+        self._ensure_thread()
+        self._wake.set()
+
+    def _play_subprocess(self, path: Path) -> None:
+        import shutil
+        import subprocess
+
+        if not self._fallback_checked:
+            self._fallback_checked = True
+            for tool in ("pw-play", "paplay", "aplay"):
+                found = shutil.which(tool)
+                if found:
+                    self._fallback_player = found
+                    break
+        if not self._fallback_player:
+            return
+        try:
+            subprocess.Popen(
+                [self._fallback_player, str(path)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except OSError as exc:
+            _debug(f"audio fallback failed: {exc}")
+
+    def _run_loop(self) -> None:
+        import array
+        import time
+
+        n_frames = self.CHUNK_FRAMES
+        silence = bytes(n_frames * 2)
+        last_active = time.monotonic()
+        ct = self._ctypes
+
+        while not self._stop:
+            with self._lock:
+                has_voices = bool(self._voices)
+
+            if not has_voices:
+                if self._pa_handle is not None:
+                    if time.monotonic() - last_active >= self.IDLE_CLOSE_SECONDS:
+                        self._close_stream()
+                        continue
+                    # Write a brief silence chunk so PipeWire keeps stream warm
+                    err = ct.c_int(0)
+                    self._pulse.pa_simple_write(self._pa_handle, silence, len(silence), ct.byref(err))
+                else:
+                    self._wake.wait(timeout=0.5)
+                    self._wake.clear()
+                    if self._stop:
+                        break
+                    with self._lock:
+                        has_voices = bool(self._voices)
+                    if not self._open_stream():
+                        self._pulse_unavailable = True
+                        break
+                    last_active = time.monotonic()
+                continue
+
+            if not self._open_stream():
+                with self._lock:
+                    self._voices.clear()
+                self._pulse_unavailable = True
+                break
+
+            mix = [0.0] * n_frames
+            with self._lock:
+                still_active = []
+                for voice in self._voices:
+                    pcm, pos, gain = voice
+                    pcm_len = len(pcm)
+                    take = min(n_frames, pcm_len - pos)
+                    if take > 0:
+                        if gain == 1.0:
+                            for i in range(take):
+                                mix[i] += pcm[pos + i]
+                        else:
+                            for i in range(take):
+                                mix[i] += pcm[pos + i] * gain
+                        new_pos = pos + take
+                        if new_pos < pcm_len:
+                            voice[1] = new_pos
+                            still_active.append(voice)
+                self._voices = still_active
+
+            out = array.array("h", [0] * n_frames)
+            vol = self._volume
+            limiter_on = self._limiter
+            if limiter_on:
+                import math
+
+                tanh = math.tanh
+                for i in range(n_frames):
+                    norm = (mix[i] * vol) / 32768.0
+                    v = int(tanh(norm * 1.45) * 0.68 * 32767.0)
+                    if v > 32767:
+                        v = 32767
+                    elif v < -32768:
+                        v = -32768
+                    out[i] = v
+            else:
+                for i in range(n_frames):
+                    v = int(mix[i] * vol)
+                    if v > 32767:
+                        v = 32767
+                    elif v < -32768:
+                        v = -32768
+                    out[i] = v
+            if sys.byteorder != "little":
+                out.byteswap()
+            raw = out.tobytes()
+            err = ct.c_int(0)
+            self._pulse.pa_simple_write(self._pa_handle, raw, len(raw), ct.byref(err))
+            last_active = time.monotonic()
+
+        if self._drain_on_stop and self._pa_handle is not None and self._pulse is not None:
+            try:
+                err = ct.c_int(0)
+                self._pulse.pa_simple_drain(self._pa_handle, ct.byref(err))
+            except Exception:
+                pass
+        self._close_stream()
+
+    def drain(self, timeout: float = 1.6) -> None:
+        """Let active voices finish playing before exiting."""
+        import time
+
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            with self._lock:
+                if not self._voices:
+                    break
+            time.sleep(0.025)
+        self._drain_on_stop = True
+        self._stop = True
+        self._wake.set()
+        if self._thread is not None:
+            self._thread.join(timeout=0.5)
+            self._thread = None
+        self._close_stream()
+
+
+# ---------------------------------------------------------------------------
 # Notification / desktop helpers
 # ---------------------------------------------------------------------------
 
@@ -860,9 +1622,31 @@ def notify_saved(path: Path) -> None:
 # Theme Styling
 # ---------------------------------------------------------------------------
 
+def _hex_to_rgb(color: str, fallback: str = "30, 30, 30") -> str:
+    s = (color or "").strip().lstrip("#")
+    if len(s) == 6:
+        try:
+            return f"{int(s[0:2], 16)}, {int(s[2:4], 16)}, {int(s[4:6], 16)}"
+        except ValueError:
+            pass
+    return fallback
+
+
 def build_css(config: Config) -> str:
     alpha = config.opacity
     t = THEMES.get(config.theme, THEMES[DEFAULT_THEME])
+    sidebar_rgb = _hex_to_rgb(t["sidebar_bg"], t["card_bg_rgb"])
+    sidebar_alpha = min(1.0, alpha + 0.04) if alpha < 1.0 else 1.0
+    footer_alpha = min(1.0, alpha + 0.03) if alpha < 1.0 else 1.0
+    if config.typewriter_font:
+        entry_font_css = (
+            'font-family: "Courier Prime", "IBM Plex Mono", "Nimbus Mono PS", '
+            '"Courier New", "Liberation Mono", monospace;\n'
+            "    font-size: 15.5px;\n"
+            "    letter-spacing: 0.01em;"
+        )
+    else:
+        entry_font_css = "font-size: 17px;"
     return f"""
 window.qn-window {{
     background-color: transparent;
@@ -989,7 +1773,7 @@ textview.qn-entry {{
     min-height: 26px;
     color: {t["title_fg"]};
     caret-color: {t["accent"]};
-    font-size: 17px;
+    {entry_font_css}
     font-weight: 500;
 }}
 
@@ -1011,7 +1795,7 @@ textview.qn-entry text selection {{
 
 .qn-placeholder {{
     color: {t["placeholder_fg"]};
-    font-size: 17px;
+    {entry_font_css}
     font-weight: 500;
     padding: 0;
     margin: 0;
@@ -1026,6 +1810,12 @@ textview.qn-entry text selection {{
     font-size: 12px;
 }}
 
+.qn-stats {{
+    color: {t["hint_fg"]};
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}}
+
 .qn-hint {{
     color: {t["hint_fg"]};
     font-size: 12px;
@@ -1037,9 +1827,37 @@ textview.qn-entry text selection {{
     border: 1px solid {t["key_border"]};
     border-bottom-width: 2px;
     border-radius: 6px;
-    padding: 1px 6px;
-    font-size: 10.5px;
+    padding: 1px 5px;
+    font-size: 10px;
     font-weight: 700;
+}}
+
+.qn-prefs-card scale > trough {{
+    background-color: {t["switch_bg"]};
+    background-image: none;
+    border: 1px solid {t["switch_border"]};
+    border-radius: 999px;
+    min-height: 6px;
+    box-shadow: none;
+}}
+
+.qn-prefs-card scale > trough > highlight {{
+    background-color: {t["switch_checked_bg"]};
+    background-image: none;
+    border-radius: 999px;
+    border: none;
+    box-shadow: none;
+}}
+
+.qn-prefs-card scale > trough > slider {{
+    background-color: {t["suggested_fg"]};
+    background-image: none;
+    border: 1px solid {t["accent"]};
+    border-radius: 999px;
+    min-width: 14px;
+    min-height: 14px;
+    margin: -5px;
+    box-shadow: none;
 }}
 
 .qn-status {{
@@ -1062,12 +1880,109 @@ textview.qn-entry text selection {{
 
 .qn-prefs-card {{
     border-radius: 16px;
-    padding: 20px;
-    background-color: {t["prefs_bg"]};
-    background-image: {t["prefs_grad"]};
+    padding: 0;
+    background-color: rgba({t["card_bg_rgb"]}, {alpha:.3f});
+    background-image: {t["card_grad"]};
     color: {t["fg"]};
-    border: 1px solid {t["prefs_border"]};
+    border: 1px solid {t["card_border"]};
     box-shadow: {t["card_shadow"]};
+    font-family: "Inter", "Adwaita Sans", "Cantarell", "Noto Sans", "DejaVu Sans", sans-serif;
+}}
+
+.qn-settings-header {{
+    padding: 14px 22px 10px 22px;
+    border-bottom: 1px solid {t["divider"]};
+}}
+
+.qn-settings-section-title {{
+    color: {t["title_fg"]};
+    font-size: 15px;
+    font-weight: 700;
+}}
+
+.qn-settings-group-title {{
+    color: {t["accent"]};
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 10px 0 3px 0;
+}}
+
+.qn-settings-group-title.first {{
+    padding-top: 4px;
+}}
+
+.qn-settings-body {{
+    padding: 6px 22px 10px 22px;
+}}
+
+.qn-setting-item {{
+    padding: 6px 0;
+    border-bottom: 1px solid {t["divider"]};
+}}
+
+.qn-setting-item.last {{
+    border-bottom: none;
+}}
+
+.qn-setting-name {{
+    color: {t["title_fg"]};
+    font-size: 12.5px;
+    font-weight: 600;
+}}
+
+.qn-setting-desc {{
+    color: {t["hint_fg"]};
+    font-size: 11px;
+}}
+
+.qn-settings-footer {{
+    padding: 10px 22px 12px 22px;
+    border-top: 1px solid {t["divider"]};
+    background-color: rgba({sidebar_rgb}, {footer_alpha:.3f});
+    border-radius: 0 0 15px 15px;
+}}
+
+.qn-settings-version {{
+    color: {t["hint_fg"]};
+    font-size: 11px;
+}}
+
+.qn-prefs-card button.qn-btn-close,
+.qn-prefs-card button.qn-btn-close label,
+.qn-prefs-card button.qn-text-btn,
+.qn-prefs-card button.qn-text-btn label {{
+    color: {t["fg"]};
+}}
+
+.qn-prefs-card button.qn-btn-close {{
+    background-color: {t["btn_bg"]};
+    background-image: none;
+    border: 1px solid {t["btn_border"]};
+    box-shadow: none;
+}}
+
+.qn-prefs-card button.qn-btn-close:hover {{
+    background-color: {t["btn_hover_bg"]};
+    border-color: {t["btn_hover_border"]};
+}}
+
+.qn-prefs-card button.qn-text-btn {{
+    background-color: {t["btn_bg"]};
+    background-image: none;
+    border: 1px solid {t["btn_border"]};
+    border-radius: 8px;
+    min-width: 60px;
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 12px;
+    font-weight: 500;
+    box-shadow: none;
+}}
+
+.qn-prefs-card button.qn-text-btn:hover {{
+    background-color: {t["btn_hover_bg"]};
+    border-color: {t["btn_hover_border"]};
 }}
 
 .qn-prefs-card grid > label {{
@@ -1085,6 +2000,12 @@ textview.qn-entry text selection {{
     border: 1px solid {t["prefs_input_border"]};
     border-radius: 8px;
     caret-color: {t["accent"]};
+    min-height: 30px;
+    box-shadow: none;
+}}
+
+.qn-prefs-card entry {{
+    padding: 0 10px;
 }}
 
 .qn-prefs-card entry:focus-within,
@@ -1099,11 +2020,17 @@ textview.qn-entry text selection {{
     color: {t["title_fg"]};
     border: 1px solid {t["prefs_input_border"]};
     border-radius: 8px;
-    padding: 6px 10px;
+    min-height: 30px;
+    padding: 0 10px;
+    box-shadow: none;
 }}
 
 .qn-prefs-card dropdown > button label {{
     color: {t["title_fg"]};
+}}
+
+.qn-prefs-card dropdown > button image {{
+    color: {t["prefs_label_fg"]};
 }}
 
 .qn-prefs-card dropdown > button:hover {{
@@ -1147,14 +2074,97 @@ textview.qn-entry text selection {{
     color: {t["suggested_fg"]};
 }}
 
+.qn-prefs-card spinbutton {{
+    min-height: 30px;
+    padding: 0;
+}}
+
+.qn-prefs-card spinbutton > text {{
+    color: {t["title_fg"]};
+    background-color: transparent;
+    border: none;
+    padding: 0 6px;
+    min-width: 44px;
+    box-shadow: none;
+}}
+
+.qn-prefs-card spinbutton > button,
+.qn-prefs-card spinbutton > button.down,
+.qn-prefs-card spinbutton > button.up {{
+    background-color: transparent;
+    background-image: none;
+    border: none;
+    border-left: 1px solid {t["divider"]};
+    border-radius: 0;
+    color: {t["fg"]};
+    min-width: 24px;
+    min-height: 28px;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
+}}
+
+.qn-prefs-card spinbutton > button image,
+.qn-prefs-card spinbutton > button.down image,
+.qn-prefs-card spinbutton > button.up image {{
+    color: {t["fg"]};
+    -gtk-icon-style: symbolic;
+}}
+
+.qn-prefs-card spinbutton > button.up {{
+    border-radius: 0 7px 7px 0;
+}}
+
+.qn-prefs-card spinbutton > button:hover,
+.qn-prefs-card spinbutton > button.down:hover,
+.qn-prefs-card spinbutton > button.up:hover {{
+    background-color: {t["btn_hover_bg"]};
+    color: {t["title_fg"]};
+    border-color: {t["divider"]};
+}}
+
+.qn-prefs-card spinbutton > button:hover image,
+.qn-prefs-card spinbutton > button.down:hover image,
+.qn-prefs-card spinbutton > button.up:hover image {{
+    color: {t["title_fg"]};
+}}
+
 .qn-prefs-card switch {{
     background-color: {t["switch_bg"]};
+    background-image: none;
     border: 1px solid {t["switch_border"]};
+    border-radius: 999px;
+    min-width: 38px;
+    min-height: 20px;
+    padding: 0;
+    margin: 0;
+    box-shadow: none;
 }}
 
 .qn-prefs-card switch:checked {{
     background-color: {t["switch_checked_bg"]};
     border-color: {t["accent"]};
+}}
+
+.qn-prefs-card switch > slider {{
+    background-color: {t["fg"]};
+    background-image: none;
+    border: none;
+    border-radius: 999px;
+    min-width: 14px;
+    min-height: 14px;
+    margin: 2px;
+    padding: 0;
+    box-shadow: none;
+}}
+
+.qn-prefs-card switch:checked > slider {{
+    background-color: {t["suggested_fg"]};
+}}
+
+.qn-prefs-card switch > image {{
+    color: transparent;
+    -gtk-icon-size: 0px;
 }}
 
 .qn-prefs-card button {{
@@ -1218,6 +2228,44 @@ def _find_app_logo_path() -> Path | None:
     return None
 
 
+_ICON_THEME_READY = False
+
+
+def _ensure_lucide_icons_registered() -> None:
+    global _ICON_THEME_READY
+    if _ICON_THEME_READY:
+        return
+    from pathlib import Path
+
+    display = Gdk.Display.get_default()
+    if display is None:
+        return
+    icon_theme = Gtk.IconTheme.get_for_display(display)
+    for candidate in (
+        Path(__file__).resolve().parent / "assets" / "icons",
+        Path.home() / ".local" / "share" / "quicknote" / "icons",
+    ):
+        try:
+            if candidate.is_dir():
+                icon_theme.add_search_path(str(candidate))
+        except OSError:
+            continue
+    _ICON_THEME_READY = True
+
+
+def _create_lucide_icon(name: str, fallback: str, size: int = 16) -> Gtk.Image:
+    _ensure_lucide_icons_registered()
+    lucide_id = f"qn-{name}-symbolic"
+    display = Gdk.Display.get_default()
+    if display is not None and Gtk.IconTheme.get_for_display(display).has_icon(lucide_id):
+        img = Gtk.Image.new_from_icon_name(lucide_id)
+    else:
+        img = Gtk.Image.new_from_icon_name(fallback)
+    img.set_pixel_size(size)
+    img.set_valign(Gtk.Align.CENTER)
+    return img
+
+
 def _create_app_logo_widget(size: int = 22) -> Gtk.Widget:
     _ensure_gtk_loaded()
 
@@ -1252,10 +2300,12 @@ def _create_ui_classes():
                 super().__init__(application=parent_app)
             else:
                 super().__init__()
+            _ensure_lucide_icons_registered()
             self.app = parent_app
             self._cleaned_up = False
+            self._saved_feedback_id: int | None = None
             self.app._prefs_open = True
-            self.set_title("QuickNote Preferences")
+            self.set_title("QuickNote Settings")
             self.set_decorated(False)
             self.set_deletable(False)
             self.set_resizable(False)
@@ -1285,139 +2335,307 @@ def _create_ui_classes():
             outer.set_valign(Gtk.Align.CENTER)
             self.set_child(outer)
 
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             card.add_css_class("qn-prefs-card")
-            card.set_size_request(460, -1)
+            card.set_size_request(560, -1)
             outer.append(card)
 
-            # Header
+            # ---- Header (title + version, no close X button) ----
             header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            title = Gtk.Label(label="QuickNote Preferences")
-            title.add_css_class("qn-title")
-            title.set_halign(Gtk.Align.START)
-            title.set_hexpand(True)
-            header.append(title)
+            header.add_css_class("qn-settings-header")
+            self.lbl_section_title = Gtk.Label(label="Settings")
+            self.lbl_section_title.add_css_class("qn-settings-section-title")
+            self.lbl_section_title.set_halign(Gtk.Align.START)
+            self.lbl_section_title.set_hexpand(True)
+            self.lbl_version = Gtk.Label(label=f"{APP_NAME} v{VERSION}")
+            self.lbl_version.add_css_class("qn-settings-version")
+            self.lbl_version.set_halign(Gtk.Align.END)
+            self.lbl_version.set_valign(Gtk.Align.CENTER)
+            header.append(self.lbl_section_title)
+            header.append(self.lbl_version)
             card.append(header)
 
-            # Form layout
-            grid = Gtk.Grid()
-            grid.set_row_spacing(12)
-            grid.set_column_spacing(12)
+            # ---- Unified single-pane body (no navbar, no empty scrollbar) ----
+            body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            body.add_css_class("qn-settings-body")
+            card.append(body)
 
-            # Notes Dir + native folder picker
-            lbl_dir = Gtk.Label(label="Notes Folder:")
-            lbl_dir.set_halign(Gtk.Align.END)
+            def _add_section(text: str, first: bool = False) -> None:
+                lbl = Gtk.Label(label=text)
+                lbl.add_css_class("qn-settings-group-title")
+                if first:
+                    lbl.add_css_class("first")
+                lbl.set_halign(Gtk.Align.START)
+                body.append(lbl)
+
+            def _add_row(
+                name: str,
+                description: str,
+                control: Gtk.Widget,
+                last: bool = False,
+            ) -> None:
+                row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+                row.add_css_class("qn-setting-item")
+                if last:
+                    row.add_css_class("last")
+                row.set_valign(Gtk.Align.CENTER)
+
+                info = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+                info.set_hexpand(True)
+                info.set_valign(Gtk.Align.CENTER)
+                lbl_name = Gtk.Label(label=name)
+                lbl_name.add_css_class("qn-setting-name")
+                lbl_name.set_halign(Gtk.Align.START)
+                lbl_desc = Gtk.Label(label=description)
+                lbl_desc.add_css_class("qn-setting-desc")
+                lbl_desc.set_halign(Gtk.Align.START)
+                lbl_desc.set_xalign(0.0)
+                lbl_desc.set_wrap(True)
+                info.append(lbl_name)
+                info.append(lbl_desc)
+
+                control.set_valign(Gtk.Align.CENTER)
+                row.append(info)
+                row.append(control)
+                body.append(row)
+
+            def _make_switch(active: bool, tooltip: str | None = None) -> Gtk.Switch:
+                sw = Gtk.Switch()
+                sw.set_active(active)
+                sw.set_halign(Gtk.Align.CENTER)
+                sw.set_valign(Gtk.Align.CENTER)
+                if tooltip:
+                    sw.set_tooltip_text(tooltip)
+                return sw
+
+            def _make_text_btn(label: str, tooltip: str, handler) -> Gtk.Button:
+                btn = Gtk.Button(label=label)
+                btn.add_css_class("qn-text-btn")
+                btn.set_valign(Gtk.Align.CENTER)
+                btn.set_tooltip_text(tooltip)
+                btn.connect("clicked", handler)
+                return btn
+
+            CONTROL_COL_WIDTH = 274
+
+            # ---- Files & Links ----
+            _add_section("FILES & LINKS", first=True)
+
             dir_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
-            dir_box.set_hexpand(True)
+            dir_box.set_size_request(CONTROL_COL_WIDTH, -1)
             self.entry_dir = Gtk.Entry()
             self.entry_dir.set_text(_display_path(self.app.config.notes_dir))
             self.entry_dir.set_hexpand(True)
-            self.btn_browse = Gtk.Button()
-            self.btn_browse.set_icon_name("folder-open-symbolic")
-            self.btn_browse.add_css_class("qn-browse-btn")
-            self.btn_browse.set_tooltip_text("Browse for notes folder")
-            self.btn_browse.update_property(
-                [Gtk.AccessibleProperty.LABEL], ["Browse notes folder"]
+            self.btn_browse = _make_text_btn(
+                "Browse", "Browse for notes folder", self._on_browse_clicked
             )
-            self.btn_browse.connect("clicked", self._on_browse_clicked)
             dir_box.append(self.entry_dir)
             dir_box.append(self.btn_browse)
-            grid.attach(lbl_dir, 0, 0, 1, 1)
-            grid.attach(dir_box, 1, 0, 1, 1)
+            _add_row("Notes folder", "Where Markdown notes and attachments are saved.", dir_box)
 
-            # Daily Note Mode
-            lbl_daily = Gtk.Label(label="Daily Note Mode:")
-            lbl_daily.set_halign(Gtk.Align.END)
-            self.switch_daily = Gtk.Switch()
-            self.switch_daily.set_active(self.app.config.daily_note)
-            self.switch_daily.set_halign(Gtk.Align.START)
-            grid.attach(lbl_daily, 0, 1, 1, 1)
-            grid.attach(self.switch_daily, 1, 1, 1, 1)
+            self.switch_daily = _make_switch(self.app.config.daily_note)
+            _add_row(
+                "Daily note mode",
+                "Append timestamped bullets to YYYY-MM-DD.md (Ctrl+D toggles).",
+                self.switch_daily,
+            )
 
-            # Filename Pattern
-            lbl_pattern = Gtk.Label(label="Filename Pattern:")
-            lbl_pattern.set_halign(Gtk.Align.END)
+            pattern_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            pattern_box.set_size_request(CONTROL_COL_WIDTH, -1)
             self.entry_filename_pattern = Gtk.Entry()
             self.entry_filename_pattern.set_text(self.app.config.filename_pattern)
             self.entry_filename_pattern.set_placeholder_text(DEFAULT_FILENAME_PATTERN)
-            self.entry_filename_pattern.set_tooltip_text(
-                "Used in New File mode (Ctrl+D to switch). "
-                "Available tokens: {date}, {time}, {timestamp}, {slug}, "
-                "{year}, {month}, {day}, {hour}, {minute}, {second}"
-            )
             self.entry_filename_pattern.set_hexpand(True)
-            grid.attach(lbl_pattern, 0, 2, 1, 1)
-            grid.attach(self.entry_filename_pattern, 1, 2, 1, 1)
+            self.entry_filename_pattern.set_tooltip_text(
+                "Tokens: {date}, {time}, {timestamp}, {slug}, {year}, {month}, {day}, {hour}, {minute}, {second}"
+            )
+            self.btn_reset_pattern = _make_text_btn(
+                "Undo",
+                f"Restore default filename pattern ({DEFAULT_FILENAME_PATTERN})",
+                self._on_reset_pattern_clicked,
+            )
+            pattern_box.append(self.entry_filename_pattern)
+            pattern_box.append(self.btn_reset_pattern)
+            _add_row(
+                "Filename pattern",
+                "Template for New File mode ({date}, {time}, {slug}).",
+                pattern_box,
+            )
 
-            # Note Template
-            lbl_template = Gtk.Label(label="Note Template:")
-            lbl_template.set_halign(Gtk.Align.END)
+            template_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            template_box.set_size_request(CONTROL_COL_WIDTH, -1)
             self.entry_note_template = Gtk.Entry()
             self.entry_note_template.set_text(_escape_template(self.app.config.note_template))
-            self.entry_note_template.set_placeholder_text(
-                r"---\ncreated: {datetime}\n---\n\n{content}"
-            )
-            self.entry_note_template.set_tooltip_text(
-                "Used in New File mode (Ctrl+D to switch). "
-                "Available tokens: {content}, {text}, {title}, {date}, {time}, "
-                "{datetime}, {timestamp}. Use \\n for newlines (leave empty for raw text)."
-            )
+            self.entry_note_template.set_placeholder_text(r"---\ncreated: {datetime}\n---\n\n{content}")
             self.entry_note_template.set_hexpand(True)
-            grid.attach(lbl_template, 0, 3, 1, 1)
-            grid.attach(self.entry_note_template, 1, 3, 1, 1)
+            self.entry_note_template.set_tooltip_text(
+                "Tokens: {content}, {text}, {title}, {date}, {time}, {datetime}, {timestamp}. Use \\n for newlines."
+            )
+            self.btn_reset_template = _make_text_btn(
+                "Undo",
+                "Clear note template back to raw text default",
+                self._on_reset_template_clicked,
+            )
+            template_box.append(self.entry_note_template)
+            template_box.append(self.btn_reset_template)
+            _add_row(
+                "Note template",
+                "Optional wrapper for New File mode (\\n for newlines).",
+                template_box,
+                last=True,
+            )
 
-            # Theme
+            # ---- Editor ----
+            _add_section("EDITOR")
+
+            ph_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            ph_box.set_size_request(CONTROL_COL_WIDTH, -1)
+            self.entry_placeholder = Gtk.Entry()
+            self.entry_placeholder.set_text(self.app.config.placeholder_text)
+            self.entry_placeholder.set_placeholder_text(DEFAULT_PLACEHOLDER_TEXT)
+            self.entry_placeholder.set_hexpand(True)
+            self.btn_reset_placeholder = _make_text_btn(
+                "Undo",
+                f"Restore default welcome text ('{DEFAULT_PLACEHOLDER_TEXT}')",
+                lambda *_: self.entry_placeholder.set_text(DEFAULT_PLACEHOLDER_TEXT),
+            )
+            ph_box.append(self.entry_placeholder)
+            ph_box.append(self.btn_reset_placeholder)
+            _add_row(
+                "Welcome text",
+                "Placeholder words shown when the note box is empty.",
+                ph_box,
+            )
+
+            def _make_inline_lbl(text: str) -> Gtk.Label:
+                lbl = Gtk.Label(label=text)
+                lbl.add_css_class("qn-setting-desc")
+                lbl.set_valign(Gtk.Align.CENTER)
+                return lbl
+
+            editor_toggles = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.switch_typewriter_font = _make_switch(self.app.config.typewriter_font)
+            self.switch_show_stats = _make_switch(
+                self.app.config.show_stats, "Show live Ln, word, and line counts"
+            )
+            editor_toggles.append(_make_inline_lbl("Font"))
+            editor_toggles.append(self.switch_typewriter_font)
+            editor_toggles.append(_make_inline_lbl("Counts"))
+            editor_toggles.append(self.switch_show_stats)
+            _add_row(
+                "Editor options",
+                "Monospace Courier / IBM Plex font and live Ln · words · lines.",
+                editor_toggles,
+                last=True,
+            )
+
+            # ---- Appearance ----
+            _add_section("APPEARANCE")
+
             self._theme_keys = list(THEMES.keys())
-            lbl_theme = Gtk.Label(label="Theme:")
-            lbl_theme.set_halign(Gtk.Align.END)
             theme_model = Gtk.StringList.new([THEMES[k]["label"] for k in self._theme_keys])
             self.dropdown_theme = Gtk.DropDown(model=theme_model)
-            self.dropdown_theme.set_hexpand(True)
+            self.dropdown_theme.set_size_request(CONTROL_COL_WIDTH, -1)
             active_theme = self.app.config.theme if self.app.config.theme in THEMES else DEFAULT_THEME
             self.dropdown_theme.set_selected(self._theme_keys.index(active_theme))
-            grid.attach(lbl_theme, 0, 4, 1, 1)
-            grid.attach(self.dropdown_theme, 1, 4, 1, 1)
+            _add_row("Theme", "Color scheme, including Paper Cream.", self.dropdown_theme)
 
-            # Width
-            lbl_width = Gtk.Label(label="Card Width (px):")
-            lbl_width.set_halign(Gtk.Align.END)
+            size_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            size_box.set_size_request(CONTROL_COL_WIDTH, -1)
             self.spin_width = Gtk.SpinButton.new_with_range(MIN_WIDTH, MAX_WIDTH, 10)
             self.spin_width.set_value(self.app.config.width)
-            grid.attach(lbl_width, 0, 5, 1, 1)
-            grid.attach(self.spin_width, 1, 5, 1, 1)
-
-            # Opacity
-            lbl_opacity = Gtk.Label(label="Opacity:")
-            lbl_opacity.set_halign(Gtk.Align.END)
+            self.spin_width.set_hexpand(True)
+            self.spin_width.set_valign(Gtk.Align.CENTER)
+            self.spin_width.set_tooltip_text(f"Card width ({MIN_WIDTH}–{MAX_WIDTH} px)")
             self.spin_opacity = Gtk.SpinButton.new_with_range(MIN_OPACITY, MAX_OPACITY, 0.05)
             self.spin_opacity.set_digits(2)
             self.spin_opacity.set_value(self.app.config.opacity)
-            grid.attach(lbl_opacity, 0, 6, 1, 1)
-            grid.attach(self.spin_opacity, 1, 6, 1, 1)
+            self.spin_opacity.set_hexpand(True)
+            self.spin_opacity.set_valign(Gtk.Align.CENTER)
+            self.spin_opacity.set_tooltip_text(f"Background opacity ({MIN_OPACITY:.2f}–{MAX_OPACITY:.2f})")
+            size_box.append(self.spin_width)
+            size_box.append(self.spin_opacity)
+            _add_row("Width & opacity", "Popup width (px) and translucency.", size_box)
 
-            # Close on blur
-            lbl_blur = Gtk.Label(label="Close on Blur:")
-            lbl_blur.set_halign(Gtk.Align.END)
-            self.switch_blur = Gtk.Switch()
-            self.switch_blur.set_active(self.app.config.close_on_blur)
-            self.switch_blur.set_halign(Gtk.Align.START)
-            grid.attach(lbl_blur, 0, 7, 1, 1)
-            grid.attach(self.switch_blur, 1, 7, 1, 1)
+            behavior_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.switch_blur = _make_switch(self.app.config.close_on_blur)
+            self.switch_notif = _make_switch(self.app.config.notify)
+            behavior_box.append(_make_inline_lbl("Blur"))
+            behavior_box.append(self.switch_blur)
+            behavior_box.append(_make_inline_lbl("Notify"))
+            behavior_box.append(self.switch_notif)
+            _add_row(
+                "Window behavior",
+                "Dismiss on focus loss and notify on save.",
+                behavior_box,
+                last=True,
+            )
 
-            # Notifications
-            lbl_notif = Gtk.Label(label="Notifications:")
-            lbl_notif.set_halign(Gtk.Align.END)
-            self.switch_notif = Gtk.Switch()
-            self.switch_notif.set_active(self.app.config.notify)
-            self.switch_notif.set_halign(Gtk.Align.START)
-            grid.attach(lbl_notif, 0, 8, 1, 1)
-            grid.attach(self.switch_notif, 1, 8, 1, 1)
+            # ---- Sound ----
+            _add_section("SOUND")
 
-            card.append(grid)
+            sound_top = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            sound_top.set_size_request(CONTROL_COL_WIDTH, -1)
+            self.switch_typewriter_sound = _make_switch(self.app.config.typewriter_sound)
+            self._sound_pack_keys = list(SOUND_PACKS.keys())
+            pack_model = Gtk.StringList.new([SOUND_PACKS[k] for k in self._sound_pack_keys])
+            self.dropdown_sound_pack = Gtk.DropDown(model=pack_model)
+            self.dropdown_sound_pack.set_hexpand(True)
+            self.dropdown_sound_pack.set_valign(Gtk.Align.CENTER)
+            active_pack = (
+                self.app.config.sound_pack
+                if self.app.config.sound_pack in SOUND_PACKS
+                else DEFAULT_SOUND_PACK
+            )
+            self.dropdown_sound_pack.set_selected(self._sound_pack_keys.index(active_pack))
+            sound_top.append(self.switch_typewriter_sound)
+            sound_top.append(self.dropdown_sound_pack)
+            _add_row(
+                "Typewriter sounds",
+                "Real recorded keystrokes, line feed, and return bell.",
+                sound_top,
+            )
 
-            # Buttons / Footer
+            vol_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            vol_box.set_size_request(CONTROL_COL_WIDTH, -1)
+            self.scale_sound_volume = Gtk.Scale.new_with_range(
+                Gtk.Orientation.HORIZONTAL, 0.0, 100.0, 5.0
+            )
+            self.scale_sound_volume.set_draw_value(False)
+            self.scale_sound_volume.set_hexpand(True)
+            self.scale_sound_volume.set_valign(Gtk.Align.CENTER)
+            self.scale_sound_volume.set_value(round(self.app.config.sound_volume * 100.0))
+            self.lbl_volume_value = Gtk.Label(
+                label=f"{int(round(self.app.config.sound_volume * 100.0))}%"
+            )
+            self.lbl_volume_value.add_css_class("qn-hint")
+            self.lbl_volume_value.set_width_chars(4)
+            self.lbl_volume_value.set_xalign(1.0)
+            self.scale_sound_volume.connect("value-changed", self._on_volume_changed)
+            vol_box.append(self.scale_sound_volume)
+            vol_box.append(self.lbl_volume_value)
+            _add_row("Volume", "Master playback level.", vol_box)
+
+            audio_opts = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            self.switch_sound_limiter = _make_switch(self.app.config.sound_limiter)
+            self.switch_line_bell = _make_switch(
+                self.app.config.line_bell,
+                f"Soft margin warning bell at {LINE_BELL_COLUMN} characters",
+            )
+            audio_opts.append(_make_inline_lbl("Limiter"))
+            audio_opts.append(self.switch_sound_limiter)
+            audio_opts.append(_make_inline_lbl("Bell"))
+            audio_opts.append(self.switch_line_bell)
+            _add_row(
+                "Limiter & bell",
+                f"Soft-knee clipping guard and {LINE_BELL_COLUMN}ch line bell.",
+                audio_opts,
+                last=True,
+            )
+
+            # ---- Footer ----
             btn_box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
-            btn_box.set_halign(Gtk.Align.FILL)
+            btn_box.add_css_class("qn-settings-footer")
             btn_box.set_valign(Gtk.Align.CENTER)
 
             close_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
@@ -1432,17 +2650,18 @@ def _create_ui_classes():
             btn_spacer = Gtk.Box()
             btn_spacer.set_hexpand(True)
 
-            btn_cancel = Gtk.Button(label="Cancel")
+            btn_cancel = Gtk.Button(label="Close")
+            btn_cancel.add_css_class("qn-btn-close")
             btn_cancel.connect("clicked", lambda *_: self._dismiss())
 
-            btn_save = Gtk.Button(label="Save & Apply")
-            btn_save.add_css_class("suggested-action")
-            btn_save.connect("clicked", self._on_save_clicked)
+            self.btn_save = Gtk.Button(label="Save & Apply")
+            self.btn_save.add_css_class("suggested-action")
+            self.btn_save.connect("clicked", self._on_save_clicked)
 
             btn_box.append(close_hint)
             btn_box.append(btn_spacer)
             btn_box.append(btn_cancel)
-            btn_box.append(btn_save)
+            btn_box.append(self.btn_save)
             card.append(btn_box)
 
             key_ctrl = Gtk.EventControllerKey()
@@ -1450,18 +2669,35 @@ def _create_ui_classes():
             key_ctrl.connect("key-pressed", self._on_key_pressed)
             self.add_controller(key_ctrl)
 
-            self.set_default_size(460 + 2 * CARD_MARGIN, -1)
+            self.set_default_size(560 + 2 * CARD_MARGIN, -1)
             self.connect("close-request", self._on_close_request)
             self.connect("destroy", self._on_destroy)
 
+        def _on_reset_template_clicked(self, _btn) -> None:
+            self.entry_note_template.set_text("")
+
+        def _on_volume_changed(self, scale) -> None:
+            pct = int(round(scale.get_value()))
+            self.lbl_volume_value.set_text(f"{pct}%")
+
+        def _on_reset_pattern_clicked(self, _btn) -> None:
+            self.entry_filename_pattern.set_text(DEFAULT_FILENAME_PATTERN)
+
+        def _selected_sound_pack(self) -> str:
+            idx = self.dropdown_sound_pack.get_selected()
+            if 0 <= idx < len(self._sound_pack_keys):
+                return self._sound_pack_keys[idx]
+            return DEFAULT_SOUND_PACK
+
         def _on_key_pressed(self, _controller, keyval, _keycode, _state) -> bool:
             if keyval == Gdk.KEY_Escape:
-                child = self.dropdown_theme.get_first_child()
-                while child is not None:
-                    if isinstance(child, Gtk.Popover) and child.get_visible():
-                        child.popdown()
-                        return True
-                    child = child.get_next_sibling()
+                for dropdown in (self.dropdown_theme, self.dropdown_sound_pack):
+                    child = dropdown.get_first_child()
+                    while child is not None:
+                        if isinstance(child, Gtk.Popover) and child.get_visible():
+                            child.popdown()
+                            return True
+                        child = child.get_next_sibling()
                 self._dismiss()
                 return True
             return False
@@ -1536,6 +2772,14 @@ def _create_ui_classes():
             close_blur = self.switch_blur.get_active()
             notify = self.switch_notif.get_active()
             daily_note = self.switch_daily.get_active()
+            typewriter_sound = self.switch_typewriter_sound.get_active()
+            sound_pack = self._selected_sound_pack()
+            sound_volume = max(0.0, min(1.0, float(self.scale_sound_volume.get_value()) / 100.0))
+            sound_limiter = self.switch_sound_limiter.get_active()
+            line_bell = self.switch_line_bell.get_active()
+            typewriter_font = self.switch_typewriter_font.get_active()
+            show_stats = self.switch_show_stats.get_active()
+            placeholder_text = self.entry_placeholder.get_text().strip() or DEFAULT_PLACEHOLDER_TEXT
             raw_pattern = self.entry_filename_pattern.get_text().strip()
             filename_pattern = raw_pattern or DEFAULT_FILENAME_PATTERN
             raw_template = self.entry_note_template.get_text()
@@ -1557,16 +2801,47 @@ def _create_ui_classes():
                 daily_note=daily_note,
                 filename_pattern=filename_pattern,
                 note_template=note_template,
+                typewriter_sound=typewriter_sound,
+                sound_pack=sound_pack,
+                sound_volume=sound_volume,
+                sound_limiter=sound_limiter,
+                line_bell=line_bell,
+                typewriter_font=typewriter_font,
+                show_stats=show_stats,
+                placeholder_text=placeholder_text,
             )
 
             save_config_file(new_config, raw_notes_dir_str=raw_dir)
             self.app.update_config(new_config)
-            self._dismiss()
+            self._show_saved_feedback()
+
+        def _show_saved_feedback(self) -> None:
+            if self._saved_feedback_id is not None:
+                try:
+                    GLib.source_remove(self._saved_feedback_id)
+                except Exception:
+                    pass
+                self._saved_feedback_id = None
+            self.btn_save.set_label("Saved ✓")
+
+            def _restore_label() -> bool:
+                self._saved_feedback_id = None
+                if not self._cleaned_up:
+                    self.btn_save.set_label("Save & Apply")
+                return False
+
+            self._saved_feedback_id = GLib.timeout_add(1500, _restore_label)
 
         def _cleanup(self) -> None:
             if self._cleaned_up:
                 return
             self._cleaned_up = True
+            if self._saved_feedback_id is not None:
+                try:
+                    GLib.source_remove(self._saved_feedback_id)
+                except Exception:
+                    pass
+                self._saved_feedback_id = None
             self.app._prefs_open = False
             if self.app._prefs_dialog is self:
                 self.app._prefs_dialog = None
@@ -1614,6 +2889,7 @@ def _create_ui_classes():
             self.field: Gtk.Box | None = None
             self.status_label: Gtk.Label | None = None
             self.path_label: Gtk.Label | None = None
+            self.stats_label: Gtk.Label | None = None
             self.card: Gtk.Box | None = None
             self.badge_btn: Gtk.Button | None = None
             self._saving = False
@@ -1626,6 +2902,10 @@ def _create_ui_classes():
             self._server_socket = None
             self._server_socket_path: str | None = None
             self._socket_watch_id: int | None = None
+            self._pending_images: dict[str, bytes] = {}
+            self._sound_engine: TypewriterSoundEngine | None = None
+            self._prev_bell_line = 0
+            self._prev_bell_line_len = 0
 
         def _stat_config(self) -> tuple[int, int] | None:
             src = self.config.source
@@ -1788,7 +3068,18 @@ def _create_ui_classes():
                     display_str = _display_path(new_config.notes_dir)
                     self.path_label.set_text(display_str)
                     self.path_label.set_tooltip_text(str(new_config.notes_dir))
+                if self.placeholder_label is not None:
+                    self.placeholder_label.set_text(new_config.placeholder_text)
                 self._update_mode_badge()
+                self._update_stats_label()
+            if self._sound_engine is not None:
+                self._sound_engine.configure(
+                    pack=new_config.sound_pack,
+                    volume=new_config.sound_volume,
+                    limiter=new_config.sound_limiter,
+                )
+            if new_config.typewriter_sound:
+                self._ensure_sound_engine().warmup()
             _debug("config updated live")
 
         def do_activate(self) -> None:
@@ -1814,6 +3105,9 @@ def _create_ui_classes():
 
             if activation_token:
                 self.window.set_startup_id(activation_token)
+
+            if self.config.typewriter_sound:
+                self._ensure_sound_engine().warmup()
 
             self.window.present()
             if self.entry is not None:
@@ -1855,6 +3149,9 @@ def _create_ui_classes():
                 except OSError:
                     pass
                 self._server_socket_path = None
+            if self._sound_engine is not None:
+                self._sound_engine.drain(timeout=1.6)
+                self._sound_engine = None
             Gtk.Application.do_shutdown(self)
 
         def _build_window(self, present: bool = True) -> None:
@@ -1901,7 +3198,7 @@ def _create_ui_classes():
             btn_settings = Gtk.Button()
             btn_settings.set_icon_name("preferences-system-symbolic")
             btn_settings.add_css_class("qn-icon-btn")
-            btn_settings.set_tooltip_text("Preferences & Settings")
+            btn_settings.set_tooltip_text("Settings")
             btn_settings.connect("clicked", self._open_preferences)
 
             header.append(image)
@@ -1910,6 +3207,31 @@ def _create_ui_classes():
             header.append(badge)
             header.append(btn_settings)
             card.append(header)
+
+            # Destination folder row (placed at the top so only shortcuts sit at the bottom)
+            path_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
+            path_row.set_valign(Gtk.Align.CENTER)
+
+            notes_display = _display_path(self.config.notes_dir)
+            path_label = Gtk.Label(label=notes_display)
+            path_label.add_css_class("qn-path")
+            path_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
+            path_label.set_hexpand(True)
+            path_label.set_halign(Gtk.Align.START)
+            path_label.set_tooltip_text(str(self.config.notes_dir))
+            self.path_label = path_label
+
+            path_row.append(path_label)
+
+            stats_label = Gtk.Label()
+            stats_label.add_css_class("qn-stats")
+            stats_label.set_halign(Gtk.Align.END)
+            stats_label.set_valign(Gtk.Align.CENTER)
+            self.stats_label = stats_label
+            path_row.append(stats_label)
+            self._update_stats_label()
+
+            card.append(path_row)
 
             # Input field (auto-growing multi-line TextView with placeholder overlay)
             field = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
@@ -1933,16 +3255,20 @@ def _create_ui_classes():
             entry.set_wrap_mode(Gtk.WrapMode.WORD_CHAR)
             entry.set_accepts_tab(False)
             entry.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
-            entry.set_tooltip_text("Enter to save, Shift+Enter for newline, Escape to cancel")
+            entry.set_tooltip_text(
+                "Enter to save, Shift+Enter for newline, Ctrl+V to paste image, Escape to cancel"
+            )
             entry.update_property([Gtk.AccessibleProperty.LABEL], ["Note text"])
             entry.get_buffer().connect("changed", self._on_entry_changed)
+            entry.get_buffer().connect("notify::cursor-position", self._on_cursor_moved)
             entry.connect("preedit-changed", self._on_preedit_changed)
+            entry.connect("paste-clipboard", self._on_entry_paste_clipboard)
             self.entry = entry
 
             scrolled.set_child(entry)
             overlay.set_child(scrolled)
 
-            placeholder = Gtk.Label(label="Write a note…")
+            placeholder = Gtk.Label(label=self.config.placeholder_text)
             placeholder.add_css_class("qn-placeholder")
             placeholder.set_halign(Gtk.Align.START)
             placeholder.set_valign(Gtk.Align.START)
@@ -1974,57 +3300,38 @@ def _create_ui_classes():
             self.status_label = status
             card.append(status)
 
-            # Footer: destination folder + key hints
+            # Footer: shortcut hints only
             footer = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             footer.set_valign(Gtk.Align.CENTER)
+            footer.set_halign(Gtk.Align.CENTER)
 
-            folder_icon = Gtk.Image.new_from_icon_name("folder-symbolic")
-            folder_icon.add_css_class("qn-folder-icon")
-            folder_icon.set_pixel_size(14)
-            folder_icon.set_valign(Gtk.Align.CENTER)
+            def _make_hint(key_text: str, label_text: str, tooltip: str | None = None) -> Gtk.Box:
+                box = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+                key_lbl = Gtk.Label(label=key_text)
+                key_lbl.add_css_class("qn-key")
+                txt_lbl = Gtk.Label(label=label_text)
+                txt_lbl.add_css_class("qn-hint")
+                box.append(key_lbl)
+                box.append(txt_lbl)
+                if tooltip:
+                    box.set_tooltip_text(tooltip)
+                return box
 
-            notes_display = _display_path(self.config.notes_dir)
-            path_label = Gtk.Label(label=notes_display)
-            path_label.add_css_class("qn-path")
-            path_label.set_ellipsize(Pango.EllipsizeMode.MIDDLE)
-            path_label.set_hexpand(True)
-            path_label.set_halign(Gtk.Align.START)
-            path_label.set_tooltip_text(str(self.config.notes_dir))
-            self.path_label = path_label
-
-            hints = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+            hints = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
             hints.set_valign(Gtk.Align.CENTER)
 
-            save_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-            save_key = Gtk.Label(label="Enter")
-            save_key.add_css_class("qn-key")
-            save_text = Gtk.Label(label="save")
-            save_text.add_css_class("qn-hint")
-            save_hint.append(save_key)
-            save_hint.append(save_text)
+            hints.append(_make_hint("Enter", "save"))
+            hints.append(_make_hint("Shift+Enter", "newline"))
+            hints.append(_make_hint("Ctrl+D", "mode", "Toggle Daily Note vs New File mode"))
+            hints.append(
+                _make_hint(
+                    "Ctrl+S",
+                    "soon",
+                    "Reserved placeholder for a future feature (does nothing yet)",
+                )
+            )
+            hints.append(_make_hint("Esc", "cancel"))
 
-            newline_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-            newline_key = Gtk.Label(label="Shift+Enter")
-            newline_key.add_css_class("qn-key")
-            newline_text = Gtk.Label(label="newline")
-            newline_text.add_css_class("qn-hint")
-            newline_hint.append(newline_key)
-            newline_hint.append(newline_text)
-
-            cancel_hint = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=5)
-            cancel_key = Gtk.Label(label="Esc")
-            cancel_key.add_css_class("qn-key")
-            cancel_text = Gtk.Label(label="cancel")
-            cancel_text.add_css_class("qn-hint")
-            cancel_hint.append(cancel_key)
-            cancel_hint.append(cancel_text)
-
-            hints.append(save_hint)
-            hints.append(newline_hint)
-            hints.append(cancel_hint)
-
-            footer.append(folder_icon)
-            footer.append(path_label)
             footer.append(hints)
             card.append(footer)
 
@@ -2101,16 +3408,174 @@ def _create_ui_classes():
             return buf.get_text(buf.get_start_iter(), buf.get_end_iter(), False)
 
         def _clear_entry_text(self) -> None:
+            self._pending_images.clear()
+            self._prev_bell_line = 0
+            self._prev_bell_line_len = 0
             if self.entry is None:
                 return
             self.entry.get_buffer().set_text("")
             self._update_placeholder_visibility()
+
+        def _ensure_sound_engine(self) -> TypewriterSoundEngine:
+            if self._sound_engine is None:
+                self._sound_engine = TypewriterSoundEngine(
+                    pack=self.config.sound_pack,
+                    volume=self.config.sound_volume,
+                    limiter=self.config.sound_limiter,
+                )
+            else:
+                self._sound_engine.configure(
+                    pack=self.config.sound_pack,
+                    volume=self.config.sound_volume,
+                    limiter=self.config.sound_limiter,
+                )
+            return self._sound_engine
+
+        def _play_sound(self, kind: str) -> None:
+            if self.config.typewriter_sound:
+                self._ensure_sound_engine().play(kind)
+
+        def _insert_pasted_image(self, data: bytes, ext: str) -> None:
+            if self.entry is None or not data:
+                return
+            if len(data) > MAX_PASTED_IMAGE_BYTES:
+                self._set_status("Pasted image is too large (max 50 MB).", "error")
+                return
+            attach_dir, use_wikilink = _detect_attachment_target(self.config.notes_dir)
+            filename = _generate_image_filename(
+                attach_dir, ext, reserved=set(self._pending_images.keys())
+            )
+            self._pending_images[filename] = data
+            link = _format_image_link(filename, self.config.notes_dir, attach_dir, use_wikilink)
+            buf = self.entry.get_buffer()
+            buf.delete_selection(True, True)
+            buf.insert_at_cursor(link)
+            self.entry.scroll_mark_onscreen(buf.get_insert())
+            _debug(f"staged pasted image in source mode: {filename} ({len(data)} bytes)")
+
+        def _on_entry_paste_clipboard(self, entry: Gtk.TextView) -> None:
+            display = entry.get_display() if hasattr(entry, "get_display") else Gdk.Display.get_default()
+            if display is None:
+                return
+            clipboard = display.get_clipboard()
+            formats = clipboard.get_formats()
+
+            matched_mime: str | None = None
+            matched_ext = ".png"
+            for mime, ext in IMAGE_MIME_TYPES:
+                if formats.contain_mime_type(mime):
+                    matched_mime = mime
+                    matched_ext = ext
+                    break
+
+            has_texture = formats.contain_gtype(Gdk.Texture.__gtype__)
+            if matched_mime is None and not has_texture:
+                return  # Let GTK handle normal text paste untouched
+
+            entry.stop_emission_by_name("paste-clipboard")
+            if matched_mime is not None:
+                clipboard.read_async(
+                    [matched_mime],
+                    GLib.PRIORITY_DEFAULT,
+                    None,
+                    self._on_clipboard_image_stream_ready,
+                    (clipboard, matched_ext),
+                )
+            else:
+                clipboard.read_texture_async(
+                    None,
+                    self._on_clipboard_texture_ready,
+                    clipboard,
+                )
+
+        def _on_clipboard_image_stream_ready(self, clipboard, result, user_data) -> None:
+            cb, ext = user_data
+            try:
+                stream, _mime = clipboard.read_finish(result)
+            except Exception as exc:
+                _debug(f"clipboard image read_finish failed: {exc}")
+                cb.read_texture_async(None, self._on_clipboard_texture_ready, cb)
+                return
+
+            chunks: list[bytes] = []
+            total = 0
+            try:
+                while True:
+                    gbytes = stream.read_bytes(65536, None)
+                    chunk = gbytes.get_data() if gbytes is not None else b""
+                    if not chunk:
+                        break
+                    total += len(chunk)
+                    if total > MAX_PASTED_IMAGE_BYTES:
+                        stream.close(None)
+                        self._set_status("Pasted image is too large (max 50 MB).", "error")
+                        return
+                    chunks.append(chunk)
+            except Exception as exc:
+                _debug(f"clipboard image stream read failed: {exc}")
+            finally:
+                try:
+                    stream.close(None)
+                except Exception:
+                    pass
+
+            data = b"".join(chunks)
+            if data:
+                self._insert_pasted_image(data, ext)
+            else:
+                cb.read_texture_async(None, self._on_clipboard_texture_ready, cb)
+
+        def _on_clipboard_texture_ready(self, clipboard, result, cb) -> None:
+            try:
+                texture = clipboard.read_texture_finish(result)
+                if texture is not None:
+                    png_bytes = texture.save_to_png_bytes()
+                    data = png_bytes.get_data() if png_bytes is not None else b""
+                    if data:
+                        self._insert_pasted_image(data, ".png")
+                        return
+            except Exception as exc:
+                _debug(f"clipboard texture fallback failed: {exc}")
+            cb.read_text_async(None, self._on_clipboard_text_fallback_ready)
+
+        def _on_clipboard_text_fallback_ready(self, clipboard, result) -> None:
+            try:
+                text = clipboard.read_text_finish(result)
+                if text and self.entry is not None:
+                    buf = self.entry.get_buffer()
+                    buf.delete_selection(True, True)
+                    buf.insert_at_cursor(text)
+                    self.entry.scroll_mark_onscreen(buf.get_insert())
+            except Exception as exc:
+                _debug(f"clipboard text fallback failed: {exc}")
 
         def _update_placeholder_visibility(self) -> None:
             if self.placeholder_label is None or self.entry is None:
                 return
             buf = self.entry.get_buffer()
             self.placeholder_label.set_visible(buf.get_char_count() == 0)
+
+        def _update_stats_label(self) -> None:
+            lbl = self.stats_label
+            if lbl is None:
+                return
+            if not self.config.show_stats:
+                lbl.set_visible(False)
+                return
+            text = self._get_entry_text()
+            words = len(text.split()) if text.strip() else 0
+            lines = (text.count("\n") + 1) if text else 0
+            cur_line = 1
+            if self.entry is not None:
+                buf = self.entry.get_buffer()
+                cur_line = buf.get_iter_at_mark(buf.get_insert()).get_line() + 1
+            w_word = "word" if words == 1 else "words"
+            l_word = "line" if lines == 1 else "lines"
+            lbl.set_text(f"Ln {cur_line} · {words} {w_word} · {lines} {l_word}")
+            lbl.set_visible(True)
+
+        def _on_cursor_moved(self, _buffer, _pspec) -> None:
+            self._update_stats_label()
 
         def _on_preedit_changed(self, _entry, preedit: str) -> None:
             self._im_preedit_active = bool(preedit)
@@ -2120,6 +3585,7 @@ def _create_ui_classes():
                 return False
             if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
                 if state & Gdk.ModifierType.SHIFT_MASK:
+                    self._play_sound("newline")
                     if self.entry is not None:
                         buf = self.entry.get_buffer()
                         buf.delete_selection(True, True)
@@ -2128,6 +3594,21 @@ def _create_ui_classes():
                     return True
                 self._on_entry_activate(self.entry)
                 return True
+            if self.config.typewriter_sound:
+                mod_mask = (
+                    Gdk.ModifierType.CONTROL_MASK
+                    | Gdk.ModifierType.ALT_MASK
+                    | Gdk.ModifierType.SUPER_MASK
+                )
+                if not (state & mod_mask):
+                    if keyval in (Gdk.KEY_space, Gdk.KEY_KP_Space):
+                        self._play_sound("space")
+                    elif keyval in (Gdk.KEY_BackSpace, Gdk.KEY_Delete, Gdk.KEY_KP_Delete):
+                        self._play_sound("backspace")
+                    else:
+                        code = Gdk.keyval_to_unicode(keyval)
+                        if code >= 32:
+                            self._play_sound("key")
             return False
 
         def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
@@ -2145,12 +3626,43 @@ def _create_ui_classes():
             ):
                 self._toggle_daily_mode()
                 return True
+            if (state & mod_mask) == Gdk.ModifierType.CONTROL_MASK and keyval in (
+                Gdk.KEY_s,
+                Gdk.KEY_S,
+            ):
+                _debug("Ctrl+S pressed (reserved placeholder, no action)")
+                return True
             return False
 
-        def _on_entry_changed(self, _buffer) -> None:
+        def _on_entry_changed(self, buffer) -> None:
             self._update_placeholder_visibility()
+            self._update_stats_label()
             if self.status_label is not None and self.status_label.get_visible():
                 self._set_status("", "")
+            if self.entry is not None:
+                cursor_iter = buffer.get_iter_at_mark(buffer.get_insert())
+                line = cursor_iter.get_line()
+                line_len = cursor_iter.get_chars_in_line()
+                if cursor_iter.ends_line() and line_len > 0:
+                    # Exclude trailing newline character when present
+                    end_iter = cursor_iter.copy()
+                    end_iter.forward_to_line_end()
+                    line_len = end_iter.get_line_offset()
+                else:
+                    end_iter = cursor_iter.copy()
+                    if not end_iter.ends_line():
+                        end_iter.forward_to_line_end()
+                    line_len = end_iter.get_line_offset()
+                if (
+                    self.config.typewriter_sound
+                    and self.config.line_bell
+                    and line == self._prev_bell_line
+                    and line_len >= LINE_BELL_COLUMN
+                    and self._prev_bell_line_len < LINE_BELL_COLUMN
+                ):
+                    self._play_sound("bell")
+                self._prev_bell_line = line
+                self._prev_bell_line_len = line_len
 
         def _on_entry_activate(self, _entry: Gtk.TextView | None = None) -> None:
             if self._saving:
@@ -2161,7 +3673,9 @@ def _create_ui_classes():
                 return
 
             self._saving = True
+            self._play_sound("enter")
             try:
+                _write_pending_images(self.config.notes_dir, text, self._pending_images)
                 if self._daily_mode:
                     saved_path = append_daily_note(self.config.notes_dir, text)
                 else:
@@ -2182,6 +3696,7 @@ def _create_ui_classes():
                 return
 
             _debug(f"saved note: {saved_path}")
+            self._pending_images.clear()
             self._dismiss_window()
             if self.config.notify:
                 notify_saved(saved_path)
@@ -2215,6 +3730,7 @@ def _create_ui_classes():
             self.field = None
             self.status_label = None
             self.path_label = None
+            self.stats_label = None
             self.card = None
             self.badge_btn = None
 
