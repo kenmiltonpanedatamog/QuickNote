@@ -161,12 +161,14 @@ class TestQuickNote(unittest.TestCase):
         cfg = quicknote.Config(notes_dir=Path("/tmp"), width=500, opacity=0.8)
         css = quicknote.build_css(cfg)
         self.assertIn("window.qn-window", css)
-        # Obsidian dark charcoal primary background
-        self.assertIn("rgba(30, 30, 30, 0.800)", css)
-        # Obsidian amethyst purple accent
-        self.assertIn("#a882ff", css)
-        self.assertIn("#7f6df2", css)
-        self.assertIn("#1e1e1e", css)
+        # Obsidian default dark primary background (--color-base-00: #1c1c1c)
+        self.assertIn("rgba(28, 28, 28, 0.800)", css)
+        # Obsidian default dark accent (--color-accent / --color-accent-1)
+        self.assertIn("#a68af9", css)
+        self.assertIn("#8a5cf5", css)
+        self.assertIn("#1c1c1c", css)
+        self.assertIn("rgba(40, 40, 40, 0.830)", css)
+        self.assertIn("#dadada", css)
         # Window chrome explicitly cleared
         window_block = css.split("window.qn-window {", 1)[1].split("}", 1)[0]
         self.assertIn("border: none;", window_block)
@@ -177,14 +179,14 @@ class TestQuickNote(unittest.TestCase):
         self.assertIn("textview.qn-entry", css)
         self.assertIn("textview.qn-entry text", css)
         self.assertIn(".qn-placeholder", css)
-        # Settings card matches main card translucency and theme gradient
+        # Settings card matches main card translucency and theme background
         prefs_block = css.split(".qn-prefs-card {", 1)[1].split("}", 1)[0]
-        self.assertIn("rgba(30, 30, 30, 0.800)", prefs_block)
+        self.assertIn("rgba(28, 28, 28, 0.800)", prefs_block)
         self.assertIn("border-radius: 16px;", prefs_block)
 
     def test_build_css_all_theme_presets(self):
         expected_markers = {
-            "obsidian": ("rgba(30, 30, 30, 0.850)", "#a882ff", "#1e1e1e"),
+            "obsidian": ("rgba(28, 28, 28, 0.850)", "#a68af9", "#1c1c1c"),
             "light": ("rgba(250, 250, 252, 0.850)", "#7c3aed", "#1e1e24"),
             "paper": ("rgba(246, 240, 226, 0.850)", "#a63a2b", "#f4ede0"),
             "catppuccin": ("rgba(30, 30, 46, 0.850)", "#cba6f7", "#1e1e2e"),
@@ -1108,8 +1110,9 @@ class TestQuickNote(unittest.TestCase):
                     return found
 
                 footer_labels = collect_labels(children[-1])
-                for key in ("Enter", "Shift+Enter", "Ctrl+D", "Ctrl+S", "Esc"):
+                for key in ("Enter", "Shift+Enter", "/", "Ctrl+D", "Ctrl+S", "Esc"):
                     self.assertIn(key, footer_labels)
+                self.assertIn("cmds", footer_labels)
                 self.assertNotIn(quicknote._display_path(notes_dir), footer_labels)
 
                 # Ctrl+S is a no-op placeholder (consumes event, saves nothing)
@@ -1204,6 +1207,323 @@ class TestQuickNote(unittest.TestCase):
                 self.assertEqual(prefs.lbl_version.get_text(), f"QuickNote v{quicknote.VERSION}")
             finally:
                 prefs.destroy()
+                if app.window is not None:
+                    app.window.destroy()
+
+    def test_config_bom_nan_and_template_escape_roundtrip(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            config_path = Path(tmpdir) / "config.ini"
+            config_path.write_bytes(
+                "\ufeff[general]\n"
+                "notes_dir = ~/BomNotes\n"
+                "daily_note = false\n"
+                "sound_volume = nan\n"
+                "[appearance]\n"
+                "width = 610\n"
+                "opacity = nan\n".encode("utf-8")
+            )
+            loaded = quicknote.load_config(config_path)
+            self.assertFalse(loaded.daily_note)
+            self.assertTrue(str(loaded.notes_dir).endswith("BomNotes"))
+            self.assertEqual(loaded.width, 610)
+            self.assertAlmostEqual(loaded.opacity, quicknote.DEFAULT_OPACITY)
+            self.assertAlmostEqual(loaded.sound_volume, quicknote.DEFAULT_SOUND_VOLUME)
+
+            # Saving preserves existing sections even when input file had a UTF-8 BOM
+            quicknote.save_config_file(
+                quicknote.Config(
+                    notes_dir=loaded.notes_dir,
+                    note_template=r"literal \n seq",
+                    source=config_path,
+                )
+            )
+            reloaded = quicknote.load_config(config_path)
+            self.assertEqual(reloaded.note_template, r"literal \n seq")
+
+    def test_save_note_truncates_overlong_filename(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            notes_dir = Path(tmpdir)
+            saved = quicknote.save_note(notes_dir, "long name", filename_pattern="a" * 300 + ".md")
+            self.assertTrue(saved.is_file())
+            self.assertLessEqual(len(saved.name.encode("utf-8")), 210)
+            self.assertTrue(saved.name.endswith(".md"))
+
+    def test_audio_engine_idle_sleep_and_pack_reopen(self):
+        import time
+
+        engine = quicknote.TypewriterSoundEngine()
+        open_calls = []
+        close_calls = []
+
+        def fake_open():
+            open_calls.append(1)
+            engine._pa_handle = object()
+            return True
+
+        def fake_close():
+            close_calls.append(1)
+            engine._pa_handle = None
+
+        with (
+            mock.patch.object(engine, "_init_pulse", return_value=True),
+            mock.patch.object(engine, "_open_stream", side_effect=fake_open),
+            mock.patch.object(engine, "_close_stream", side_effect=fake_close),
+        ):
+            engine._pulse = mock.MagicMock()
+            engine._ctypes = mock.MagicMock()
+            engine.IDLE_CLOSE_SECONDS = 0.05
+            engine._ensure_thread()
+            time.sleep(0.7)
+            self.assertEqual(open_calls, [])
+
+            # Switching sound packs schedules reopen instead of freeing from UI thread
+            engine._pa_handle = object()
+            engine.configure(pack="daisy-wheel")
+            self.assertTrue(engine._reopen_stream)
+            self.assertIsNotNone(engine._pa_handle)
+
+            engine._stop = True
+            engine._wake.set()
+            engine._thread.join(timeout=1.0)
+
+        # Muted subprocess fallback should not spawn an external player
+        muted = quicknote.TypewriterSoundEngine(pack="1960s-mechanical", volume=0.0)
+        muted._pulse_unavailable = True
+        with mock.patch("subprocess.Popen") as m_popen:
+            muted.play("key")
+            m_popen.assert_not_called()
+
+    def test_ime_escape_clipboard_guards_and_prefs_blank_dir(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        PreferencesDialog, QuickNoteApplication = quicknote._create_ui_classes()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            notes_dir = Path(tmpdir) / "Notes"
+            notes_dir.mkdir()
+            config_path = Path(tmpdir) / "config.ini"
+            cfg = quicknote.Config(
+                notes_dir=notes_dir,
+                notify=False,
+                typewriter_sound=True,
+                line_bell=True,
+                source=config_path,
+            )
+            app = QuickNoteApplication(cfg, non_unique=True)
+            app.set_application_id("net.local.quicknote.test.regressions")
+            app.register(None)
+            app._build_window(present=False)
+            prefs = PreferencesDialog(app)
+            try:
+                # Escape during IME preedit must not dismiss the note window
+                app._im_preedit_active = True
+                with mock.patch.object(app, "_cancel") as m_cancel:
+                    handled = app._on_key_pressed(None, quicknote.Gdk.KEY_Escape, 0, 0)
+                    self.assertFalse(handled)
+                    m_cancel.assert_not_called()
+                app._im_preedit_active = False
+
+                # Partial stream read failure must not insert corrupted image bytes
+                app.window.set_visible(True)
+                fake_stream = mock.MagicMock()
+                fake_gbytes = mock.MagicMock()
+                fake_gbytes.get_data.return_value = b"\x89PNG-partial"
+                fake_stream.read_bytes.side_effect = [fake_gbytes, RuntimeError("broken pipe")]
+                fake_cb = mock.MagicMock()
+                fake_cb.read_finish.return_value = (fake_stream, "image/png")
+                with mock.patch.object(app, "_insert_pasted_image") as m_ins:
+                    app._on_clipboard_image_stream_ready(
+                        fake_cb, mock.MagicMock(), (fake_cb, ".png")
+                    )
+                    m_ins.assert_not_called()
+                    fake_cb.read_texture_async.assert_called_once()
+
+                # Async clipboard paste must not insert into a hidden daemon window
+                app._clear_entry_text()
+                app.window.set_visible(False)
+                fake_cb2 = mock.MagicMock()
+                fake_cb2.read_text_finish.return_value = "ghost text"
+                app._on_clipboard_text_fallback_ready(fake_cb2, mock.MagicMock())
+                self.assertEqual(app._get_entry_text(), "")
+
+                # Line bell rings when returning from another line to a 64-char line
+                played: list[str] = []
+                with mock.patch.object(app, "_play_sound", side_effect=played.append):
+                    buf = app.entry.get_buffer()
+                    buf.set_text("a" * 64 + "\nsecond")
+                    buf.place_cursor(buf.get_end_iter())
+                    ok, it = buf.get_iter_at_line_offset(0, 64)
+                    self.assertTrue(ok)
+                    buf.place_cursor(it)
+                    buf.insert_at_cursor("b")
+                    self.assertEqual(played, ["bell"])
+
+                # Blank notes folder in Preferences persists default path instead of spaces
+                prefs.entry_dir.set_text("   ")
+                prefs._on_save_clicked(prefs.btn_save)
+                raw_ini = config_path.read_text(encoding="utf-8")
+                self.assertNotIn("notes_dir =    ", raw_ini)
+                self.assertIn("~/Documents/QuickNotes", raw_ini)
+                self.assertEqual(prefs.entry_dir.get_text(), "~/Documents/QuickNotes")
+            finally:
+                prefs.destroy()
+                if app.window is not None:
+                    app.window.destroy()
+
+    def test_slash_command_parsing_filtering_and_rendering(self):
+        # Trigger rules: start of text, after whitespace/newline, never in paths/URLs
+        self.assertEqual(quicknote.extract_slash_query("/"), (0, ""))
+        self.assertEqual(quicknote.extract_slash_query("/to"), (0, "to"))
+        self.assertEqual(quicknote.extract_slash_query("Hello /H2"), (6, "h2"))
+        self.assertEqual(quicknote.extract_slash_query("Line 1\n/code"), (7, "code"))
+        self.assertIsNone(quicknote.extract_slash_query("https://example.com"))
+        self.assertIsNone(quicknote.extract_slash_query("/home/user"))
+        self.assertIsNone(quicknote.extract_slash_query("foo/bar"))
+        self.assertIsNone(quicknote.extract_slash_query("/ "))
+        self.assertIsNone(quicknote.extract_slash_query("plain text"))
+
+        # Filtering prioritizes command prefix, then alias prefix, then substring
+        self.assertEqual(len(quicknote.filter_slash_commands("")), len(quicknote.SLASH_COMMANDS))
+        self.assertEqual(quicknote.filter_slash_commands("h2")[0]["id"], "h2")
+        self.assertEqual(quicknote.filter_slash_commands("task")[0]["id"], "todo")
+        self.assertEqual(quicknote.filter_slash_commands("today")[0]["id"], "date")
+        self.assertEqual(quicknote.filter_slash_commands("nonexistentcmd"), [])
+
+        # Rendering & cursor placement
+        now = dt.datetime(2026, 12, 27, 11, 58, 0)
+        self.assertEqual(quicknote.render_slash_insertion("todo", now=now), ("- [ ] ", 6))
+        self.assertEqual(quicknote.render_slash_insertion("h1", now=now), ("# ", 2))
+        self.assertEqual(quicknote.render_slash_insertion("code", now=now), ("```\n\n```", 4))
+        self.assertEqual(quicknote.render_slash_insertion("inline", now=now), ("``", 1))
+        self.assertEqual(quicknote.render_slash_insertion("link", now=now), ("[]()", 1))
+        self.assertEqual(
+            quicknote.render_slash_insertion("table", now=now),
+            ("|  |  |\n| --- | --- |\n|  |  |", 2),
+        )
+        self.assertEqual(quicknote.render_slash_insertion("divider", now=now, at_line_start=True), ("---\n", 4))
+        self.assertEqual(quicknote.render_slash_insertion("divider", now=now, at_line_start=False), ("\n---\n", 5))
+        self.assertEqual(quicknote.render_slash_insertion("date", now=now), ("2026-12-27", 10))
+        self.assertEqual(quicknote.render_slash_insertion("time", now=now), ("11:58", 5))
+        self.assertEqual(quicknote.render_slash_insertion("datetime", now=now), ("2026-12-27 11:58", 16))
+        with self.assertRaises(ValueError):
+            quicknote.render_slash_insertion("does-not-exist")
+
+    def test_slash_command_palette_ui_and_keyboard(self):
+        quicknote._ensure_gtk_loaded()
+        if quicknote.Gdk.Display.get_default() is None:
+            self.skipTest("No GDK display available")
+
+        _, QuickNoteApplication = quicknote._create_ui_classes()
+        with tempfile.TemporaryDirectory() as tmpdir:
+            notes_dir = Path(tmpdir)
+            cfg = quicknote.Config(notes_dir=notes_dir, notify=False, daily_note=False)
+            app = QuickNoteApplication(cfg, non_unique=True)
+            app.set_application_id("net.local.quicknote.test.slash")
+            app.register(None)
+            app._build_window(present=False)
+            try:
+                buf = app.entry.get_buffer()
+                self.assertFalse(app.slash_box.get_visible())
+
+                # Typing '/' opens menu with all built-in commands
+                buf.insert_at_cursor("/")
+                self.assertTrue(app._slash_active)
+                self.assertTrue(app.slash_box.get_visible())
+                self.assertEqual(len(app._slash_matches), len(quicknote.SLASH_COMMANDS))
+
+                # Typing 'h' filters, Down selects second item ('h2'), Enter inserts without saving
+                buf.insert_at_cursor("h")
+                self.assertEqual(app._slash_matches[0]["id"], "h1")
+                self.assertEqual(app._slash_matches[1]["id"], "h2")
+                self.assertTrue(app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Down, 0, 0))
+                self.assertTrue(app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Return, 0, 0))
+                self.assertFalse(app._slash_active)
+                self.assertFalse(app.slash_box.get_visible())
+                self.assertEqual(app._get_entry_text(), "## ")
+                self.assertEqual(list(notes_dir.glob("*.md")), [])
+
+                # Escape closes slash menu without dismissing the main window
+                buf.insert_at_cursor("Title\n/code")
+                self.assertTrue(app._slash_active)
+                with mock.patch.object(app, "_cancel") as m_cancel:
+                    self.assertTrue(app._on_key_pressed(None, quicknote.Gdk.KEY_Escape, 0, 0))
+                    m_cancel.assert_not_called()
+                self.assertFalse(app._slash_active)
+                self.assertFalse(app.slash_box.get_visible())
+
+                # Tab accepts command and places cursor inside fenced code block
+                app._clear_entry_text()
+                buf.insert_at_cursor("/code")
+                self.assertTrue(app._slash_active)
+                self.assertTrue(app._on_entry_key_pressed(None, quicknote.Gdk.KEY_Tab, 0, 0))
+                self.assertEqual(app._get_entry_text(), "```\n\n```")
+                cursor_off = buf.get_iter_at_mark(buf.get_insert()).get_offset()
+                self.assertEqual(cursor_off, 4)
+
+                # File paths do not trigger slash menu
+                app._clear_entry_text()
+                buf.insert_at_cursor("/home/user")
+                self.assertFalse(app._slash_active)
+                self.assertFalse(app.slash_box.get_visible())
+
+                # Left-to-right text selection ending in /todo must not open slash menu
+                app._clear_entry_text()
+                buf.set_text("hello /todo")
+                buf.select_range(buf.get_end_iter(), buf.get_start_iter())
+                self.assertFalse(app._slash_active)
+
+                # Cursor placed mid-word (/to|do) must not trigger slash menu
+                app._clear_entry_text()
+                buf.set_text("/todo")
+                buf.place_cursor(buf.get_iter_at_offset(3))
+                self.assertFalse(app._slash_active)
+
+                # Escape dismisses current slash token; typing more chars in same token stays dismissed
+                app._clear_entry_text()
+                buf.insert_at_cursor("/to")
+                self.assertTrue(app._slash_active)
+                app._on_key_pressed(None, quicknote.Gdk.KEY_Escape, 0, 0)
+                self.assertFalse(app._slash_active)
+                buf.insert_at_cursor("d")
+                self.assertFalse(app._slash_active)
+                # Starting a new slash token after whitespace opens the menu again
+                buf.insert_at_cursor(" /h1")
+                self.assertTrue(app._slash_active)
+
+                # Shift+Down and Ctrl+Enter are not hijacked as slash menu navigation/accept
+                self.assertFalse(
+                    app._on_entry_key_pressed(
+                        None,
+                        quicknote.Gdk.KEY_Down,
+                        0,
+                        quicknote.Gdk.ModifierType.SHIFT_MASK,
+                    )
+                )
+
+                # IME preedit immediately hides an active slash menu
+                app._on_preedit_changed(app.entry, "ㅎ")
+                self.assertFalse(app._slash_active)
+                app._on_preedit_changed(app.entry, "")
+
+                # App save preserves literal \n in loaded config note_template (no double unescape)
+                app._clear_entry_text()
+                cfg_tpl = quicknote.Config(
+                    notes_dir=notes_dir,
+                    notify=False,
+                    daily_note=False,
+                    note_template=r"Keep \n literal: {content}",
+                )
+                app.update_config(cfg_tpl)
+                buf.set_text("hello")
+                app._on_entry_activate(app.entry)
+                saved_files = sorted(notes_dir.glob("*.md"))
+                self.assertEqual(len(saved_files), 1)
+                self.assertEqual(
+                    saved_files[0].read_text(encoding="utf-8"),
+                    "Keep \\n literal: hello\n",
+                )
+            finally:
                 if app.window is not None:
                     app.window.destroy()
 

@@ -8,6 +8,7 @@ DESKTOP_FILE="${HOME}/.local/share/applications/net.local.quicknote.desktop"
 DBUS_SERVICE_FILE="${HOME}/.local/share/dbus-1/services/net.local.quicknote.service"
 SYSTEMD_UNIT="${HOME}/.config/systemd/user/quicknote.service"
 ICON_FILE="${HOME}/.local/share/icons/hicolor/scalable/apps/quicknote.svg"
+DATA_DIR="${HOME}/.local/share/quicknote"
 
 echo "==> Uninstalling ${APP_NAME}..."
 
@@ -66,8 +67,12 @@ echo "    Removed desktop entry: ${DESKTOP_FILE}"
 rm -f "${ICON_FILE}"
 echo "    Removed icon: ${ICON_FILE}"
 
+rm -rf "${DATA_DIR}"
+echo "    Removed app assets: ${DATA_DIR}"
+
 # 4. Optional: Ask whether to remove config and notes
-read -rp "Do you want to remove configuration (${CONFIG_DIR}) and notes (~/Documents/QuickNotes)? [y/N] " -n 1 -r
+REPLY="n"
+read -rp "Do you want to remove configuration (${CONFIG_DIR}) and notes (~/Documents/QuickNotes)? [y/N] " -n 1 -r || REPLY="n"
 echo
 if [[ $REPLY =~ ^[Yy]$ ]]; then
     rm -rf "${CONFIG_DIR}"

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import configparser
 import datetime as dt
+import math
 import os
 import re
 import sys
@@ -20,7 +21,7 @@ from pathlib import Path
 
 APP_ID = "net.local.quicknote"
 APP_NAME = "QuickNote"
-VERSION = "1.0.0"
+VERSION = "1.15.0"
 
 DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
 DEFAULT_WIDTH = 520
@@ -36,59 +37,59 @@ MIN_OPACITY, MAX_OPACITY = 0.45, 1.0
 THEMES: dict[str, dict[str, str]] = {
     "obsidian": {
         "label": "Obsidian Dark",
-        "card_bg_rgb": "30, 30, 30",
-        "card_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.065), rgba(255, 255, 255, 0.0) 38%)",
-        "card_border": "rgba(168, 130, 255, 0.22)",
+        "card_bg_rgb": "28, 28, 28",
+        "card_grad": "none",
+        "card_border": "#333333",
         "card_shadow": "0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38)",
-        "fg": "#dcddde",
-        "accent": "#a882ff",
-        "title_fg": "#ececef",
-        "badge_fg": "#d4c2ff",
-        "badge_bg": "rgba(138, 92, 245, 0.16)",
-        "badge_border": "rgba(168, 130, 255, 0.34)",
-        "icon_btn_fg": "rgba(179, 179, 179, 0.82)",
+        "fg": "#dadada",
+        "accent": "#a68af9",
+        "title_fg": "#dadada",
+        "badge_fg": "#c5b6fc",
+        "badge_bg": "rgba(138, 92, 245, 0.20)",
+        "badge_border": "rgba(166, 138, 249, 0.34)",
+        "icon_btn_fg": "#b3b3b3",
         "icon_btn_active_bg": "rgba(138, 92, 245, 0.24)",
-        "field_bg": "rgba(18, 18, 22, 0.62)",
-        "field_border": "rgba(255, 255, 255, 0.09)",
+        "field_bg": "#232323",
+        "field_border": "#333333",
         "field_shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.26)",
-        "field_focus_bg": "rgba(20, 18, 26, 0.76)",
-        "field_focus_border": "rgba(168, 130, 255, 0.72)",
-        "field_focus_ring": "rgba(138, 92, 245, 0.18)",
-        "field_error_border": "rgba(251, 113, 133, 0.75)",
-        "field_error_ring": "rgba(244, 63, 94, 0.16)",
-        "selection_bg": "rgba(138, 92, 245, 0.38)",
+        "field_focus_bg": "#232323",
+        "field_focus_border": "#8a5cf5",
+        "field_focus_ring": "rgba(138, 92, 245, 0.22)",
+        "field_error_border": "rgba(251, 70, 76, 0.75)",
+        "field_error_ring": "rgba(251, 70, 76, 0.16)",
+        "selection_bg": "rgba(138, 92, 245, 0.33)",
         "selection_fg": "#ffffff",
-        "placeholder_fg": "rgba(153, 153, 153, 0.72)",
-        "folder_icon_fg": "rgba(168, 130, 255, 0.80)",
-        "path_fg": "rgba(179, 179, 179, 0.92)",
-        "hint_fg": "rgba(153, 153, 153, 0.86)",
-        "key_bg": "rgba(138, 92, 245, 0.10)",
-        "key_border": "rgba(168, 130, 255, 0.22)",
-        "status_error_fg": "#fecdd3",
-        "status_error_bg": "rgba(244, 63, 94, 0.14)",
-        "status_error_border": "rgba(251, 113, 133, 0.30)",
-        "status_hint_fg": "#fde68a",
-        "status_hint_bg": "rgba(234, 179, 8, 0.10)",
-        "status_hint_border": "rgba(250, 204, 21, 0.24)",
-        "prefs_bg": "#1e1e1e",
-        "prefs_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%)",
-        "prefs_border": "rgba(168, 130, 255, 0.24)",
-        "prefs_label_fg": "#b8b8c0",
-        "prefs_input_bg": "#161618",
-        "prefs_input_border": "#36363c",
+        "placeholder_fg": "#666666",
+        "folder_icon_fg": "#a68af9",
+        "path_fg": "#b3b3b3",
+        "hint_fg": "#999999",
+        "key_bg": "rgba(138, 92, 245, 0.12)",
+        "key_border": "rgba(166, 138, 249, 0.28)",
+        "status_error_fg": "#fb464c",
+        "status_error_bg": "rgba(251, 70, 76, 0.14)",
+        "status_error_border": "rgba(251, 70, 76, 0.30)",
+        "status_hint_fg": "#e0de71",
+        "status_hint_bg": "rgba(224, 222, 113, 0.10)",
+        "status_hint_border": "rgba(224, 222, 113, 0.24)",
+        "prefs_bg": "#1c1c1c",
+        "prefs_grad": "none",
+        "prefs_border": "#333333",
+        "prefs_label_fg": "#b3b3b3",
+        "prefs_input_bg": "#2e2e2e",
+        "prefs_input_border": "#3f3f3f",
         "prefs_focus_ring": "rgba(138, 92, 245, 0.22)",
-        "switch_bg": "#2e2e34",
-        "switch_border": "#3f3f46",
+        "switch_bg": "#3f3f3f",
+        "switch_border": "#3f3f3f",
         "switch_checked_bg": "#8a5cf5",
-        "btn_bg": "#2a2a2f",
-        "btn_border": "#3b3b42",
-        "btn_hover_bg": "#34343b",
-        "btn_hover_border": "rgba(168, 130, 255, 0.40)",
-        "suggested_bg": "#7f6df2",
+        "btn_bg": "#333333",
+        "btn_border": "#3f3f3f",
+        "btn_hover_bg": "#3f3f3f",
+        "btn_hover_border": "#555555",
+        "suggested_bg": "#8a5cf5",
         "suggested_fg": "#ffffff",
-        "suggested_border": "#9b87ff",
-        "suggested_hover_bg": "#8a5cf5",
-        "suggested_active_bg": "#6d5ce7",
+        "suggested_border": "#8a5cf5",
+        "suggested_hover_bg": "#a68af9",
+        "suggested_active_bg": "#7852ee",
     },
     "light": {
         "label": "Light",
@@ -552,7 +553,7 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
     """Lightweight INI reader that preserves Windows drive letters (C:\\...)."""
     sections: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, "r", encoding="utf-8-sig") as handle:
         for raw_line in handle:
             line = raw_line.strip()
             if not line or line[0] in "#;":
@@ -563,14 +564,17 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
                 continue
             if current is None:
                 continue
-            # Prefer '=' over ':' so values like 'C:\Notes' never split on the drive colon
             eq_idx = line.find("=")
-            if eq_idx != -1:
+            colon_idx = line.find(":")
+            # Ignore colons that are Windows drive-letter prefixes (e.g. C:\Notes)
+            if colon_idx != -1 and line[colon_idx + 1 : colon_idx + 2] in ("\\", "/"):
+                colon_idx = -1
+            if eq_idx == -1 and colon_idx == -1:
+                continue
+            if eq_idx != -1 and (colon_idx == -1 or eq_idx < colon_idx):
                 sep = eq_idx
             else:
-                sep = line.find(":")
-                if sep == -1:
-                    continue
+                sep = colon_idx
             key = line[:sep].strip().lower()
             if key:
                 current[key] = line[sep + 1 :].strip()
@@ -578,11 +582,22 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
 
 
 def _escape_template(template: str) -> str:
-    return template.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
+    normalized = template.replace("\r\n", "\n").replace("\r", "\n")
+    return normalized.replace("\\n", "\\\\n").replace("\n", "\\n")
 
 
 def _unescape_template(template: str) -> str:
-    return template.replace("\\n", "\n")
+    if "\\n" not in template:
+        return template
+
+    def _replace(match: re.Match[str]) -> str:
+        backslashes = match.group(1)
+        half = len(backslashes) // 2
+        if len(backslashes) % 2 == 1:
+            return ("\\" * half) + "\n"
+        return ("\\" * half) + "n"
+
+    return re.sub(r"(\\+)n", _replace, template)
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -620,7 +635,7 @@ def load_config(path: Path | None = None) -> Config:
 
     try:
         opacity = float(appearance.get("opacity", DEFAULT_OPACITY))
-        opacity = max(MIN_OPACITY, min(MAX_OPACITY, opacity))
+        opacity = max(MIN_OPACITY, min(MAX_OPACITY, opacity)) if math.isfinite(opacity) else DEFAULT_OPACITY
     except (TypeError, ValueError):
         opacity = DEFAULT_OPACITY
 
@@ -670,7 +685,7 @@ def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> No
     parser = configparser.ConfigParser(interpolation=None)
     if config_file.is_file():
         try:
-            parser.read(config_file, encoding="utf-8")
+            parser.read(config_file, encoding="utf-8-sig")
         except Exception:
             pass
 
@@ -769,22 +784,30 @@ def _render_filename(
     if not sanitized:
         sanitized = _sanitize_filename(DEFAULT_FILENAME_PATTERN.format(**tokens))
 
+    stem, ext = sanitized, ".md"
     if "." in sanitized:
-        stem, ext_part = sanitized.rsplit(".", 1)
-        if stem and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,7}", ext_part):
-            return stem, f".{ext_part}"
-    return sanitized, ".md"
+        cand_stem, ext_part = sanitized.rsplit(".", 1)
+        if cand_stem and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,7}", ext_part):
+            stem, ext = cand_stem, f".{ext_part}"
+    # Keep filenames safely under common 255-byte filesystem limits (reserving collision suffix).
+    max_stem_bytes = 200
+    encoded = stem.encode("utf-8")
+    if len(encoded) > max_stem_bytes:
+        stem = encoded[:max_stem_bytes].decode("utf-8", "ignore").rstrip(".- ") or "note"
+    return stem, ext
 
 
 def _render_note_content(
     text: str,
     now: dt.datetime,
     note_template: str | None = None,
+    *,
+    unescape: bool = True,
 ) -> str:
     if not note_template or not note_template.strip():
         return text if text.endswith("\n") else text + "\n"
 
-    template = _unescape_template(note_template)
+    template = _unescape_template(note_template) if unescape else note_template
     tokens = {
         "content": text,
         "text": text,
@@ -807,6 +830,8 @@ def save_note(
     now: dt.datetime | None = None,
     filename_pattern: str | None = None,
     note_template: str | None = None,
+    *,
+    unescape_template: bool = True,
 ) -> Path:
     if not text.strip():
         raise ValueError("empty note")
@@ -816,7 +841,9 @@ def save_note(
     notes_dir.mkdir(parents=True, exist_ok=True)
 
     stem, ext = _render_filename(text, now, filename_pattern=filename_pattern)
-    content = _render_note_content(text, now, note_template=note_template)
+    content = _render_note_content(
+        text, now, note_template=note_template, unescape=unescape_template
+    )
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
     for counter in range(1, 10_000):
@@ -854,7 +881,7 @@ def append_daily_note(notes_dir: Path, text: str, now: dt.datetime | None = None
     lines = text.strip().splitlines()
     entry_lines = [f"- {now:%H:%M} {lines[0]}"]
     for line in lines[1:]:
-        entry_lines.append(f"  {line}" if line else "")
+        entry_lines.append(f"  {line}" if line.strip() else "")
     entry = "\n".join(entry_lines) + "\n"
 
     path = notes_dir / f"{now:%Y-%m-%d}.md"

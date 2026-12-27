@@ -63,6 +63,7 @@ jobs:
           mkdir -p "${PKG_DIR}/assets"
           cp quicknote install.sh uninstall.sh README.md LICENSE "${PKG_DIR}/"
           cp assets/quicknote.svg "${PKG_DIR}/assets/"
+          cp -r assets/sounds assets/icons "${PKG_DIR}/assets/"
           chmod +x "${PKG_DIR}/quicknote" "${PKG_DIR}/install.sh" "${PKG_DIR}/uninstall.sh"
           tar -czf "QuickNote-linux-${TAG}.tar.gz" "${PKG_DIR}"
           ls -lh "QuickNote-linux-${TAG}.tar.gz"

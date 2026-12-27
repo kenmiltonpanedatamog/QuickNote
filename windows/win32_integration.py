@@ -42,10 +42,24 @@ def force_foreground(hwnd: int) -> None:
         return
     try:
         import ctypes
+        from ctypes import wintypes
 
         user32 = ctypes.windll.user32
         kernel32 = ctypes.windll.kernel32
+        user32.GetForegroundWindow.restype = wintypes.HWND
+        user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+        user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+        user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+        user32.AttachThreadInput.restype = wintypes.BOOL
+        user32.BringWindowToTop.argtypes = [wintypes.HWND]
+        user32.BringWindowToTop.restype = wintypes.BOOL
+        user32.SetForegroundWindow.argtypes = [wintypes.HWND]
+        user32.SetForegroundWindow.restype = wintypes.BOOL
+        user32.SetFocus.argtypes = [wintypes.HWND]
+        user32.SetFocus.restype = wintypes.HWND
+        kernel32.GetCurrentThreadId.restype = wintypes.DWORD
 
+        hwnd_arg = wintypes.HWND(hwnd)
         fg_hwnd = user32.GetForegroundWindow()
         cur_tid = kernel32.GetCurrentThreadId()
         fg_tid = user32.GetWindowThreadProcessId(fg_hwnd, None) if fg_hwnd else 0
@@ -54,9 +68,9 @@ def force_foreground(hwnd: int) -> None:
         if fg_tid and fg_tid != cur_tid:
             attached = bool(user32.AttachThreadInput(cur_tid, fg_tid, True))
         try:
-            user32.BringWindowToTop(hwnd)
-            user32.SetForegroundWindow(hwnd)
-            user32.SetFocus(hwnd)
+            user32.BringWindowToTop(hwnd_arg)
+            user32.SetForegroundWindow(hwnd_arg)
+            user32.SetFocus(hwnd_arg)
         finally:
             if attached:
                 user32.AttachThreadInput(cur_tid, fg_tid, False)
@@ -172,20 +186,40 @@ class Win32HotkeyController:
             return False, "Global Win32 hotkeys are only supported on Windows."
 
         import ctypes
+        from ctypes import wintypes
+
+        user32 = ctypes.WinDLL("user32", use_last_error=True)
+        user32.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+        user32.RegisterHotKey.restype = wintypes.BOOL
+        user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+        user32.UnregisterHotKey.restype = wintypes.BOOL
 
         self._ensure_filter()
+        prev_hotkey = self._current_hotkey if self._registered else None
         self.unregister()
 
-        ok = bool(ctypes.windll.user32.RegisterHotKey(None, self._hotkey_id, mods | MOD_NOREPEAT, vk))
+        ctypes.set_last_error(0)
+        ok = bool(user32.RegisterHotKey(None, self._hotkey_id, mods | MOD_NOREPEAT, vk))
         if ok:
             self._registered = True
             self._current_hotkey = hotkey_str
             _debug(f"registered global hotkey: {hotkey_str} (mods={mods:#x}, vk={vk:#x})")
             return True, ""
 
-        err_code = ctypes.GetLastError()
+        err_code = ctypes.get_last_error()
         self._registered = False
         _debug(f"RegisterHotKey failed for {hotkey_str}: error {err_code}")
+
+        # Restore previous working hotkey so failed edits never leave the user without one.
+        if prev_hotkey is not None and prev_hotkey != hotkey_str:
+            try:
+                prev_mods, prev_vk = parse_hotkey(prev_hotkey)
+                if user32.RegisterHotKey(None, self._hotkey_id, prev_mods | MOD_NOREPEAT, prev_vk):
+                    self._registered = True
+                    self._current_hotkey = prev_hotkey
+            except ValueError:
+                pass
+
         if err_code == 1409:  # ERROR_HOTKEY_ALREADY_REGISTERED
             return False, f"'{hotkey_str}' is already in use by another app."
         return False, f"Could not register '{hotkey_str}' (Win32 error {err_code})."
@@ -195,8 +229,12 @@ class Win32HotkeyController:
             return
         try:
             import ctypes
+            from ctypes import wintypes
 
-            ctypes.windll.user32.UnregisterHotKey(None, self._hotkey_id)
+            user32 = ctypes.WinDLL("user32", use_last_error=True)
+            user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+            user32.UnregisterHotKey.restype = wintypes.BOOL
+            user32.UnregisterHotKey(None, self._hotkey_id)
         except Exception as exc:
             _debug(f"UnregisterHotKey failed: {exc}")
         finally:

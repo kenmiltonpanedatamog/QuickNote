@@ -264,6 +264,44 @@ class TestWindowsCore(unittest.TestCase):
         outside = Path("/opt/notes")
         self.assertEqual(core._display_path(outside), os.path.normpath("/opt/notes"))
 
+    def test_bom_nan_colon_and_long_filename(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            cfg_path = Path(tmpdir) / "config.ini"
+            cfg_path.write_bytes(
+                "\ufeff[general]\n"
+                "daily_note = false\n"
+                "note_template: a=b\n"
+                "[appearance]\n"
+                "opacity = nan\n".encode("utf-8")
+            )
+            loaded = core.load_config(cfg_path)
+            self.assertFalse(loaded.daily_note)
+            self.assertEqual(loaded.note_template, "a=b")
+            self.assertAlmostEqual(loaded.opacity, core.DEFAULT_OPACITY)
+
+            # Template with literal escaped newline round-trips cleanly and saves without double-unescape
+            cfg = core.Config(
+                notes_dir=Path(tmpdir),
+                note_template=r"literal \n seq: {content}",
+                source=cfg_path,
+            )
+            core.save_config_file(cfg)
+            reloaded = core.load_config(cfg_path)
+            self.assertEqual(reloaded.note_template, r"literal \n seq: {content}")
+            saved_tpl = core.save_note(
+                Path(tmpdir),
+                "hi",
+                note_template=reloaded.note_template,
+                unescape_template=False,
+            )
+            self.assertEqual(saved_tpl.read_text(encoding="utf-8"), "literal \\n seq: hi\n")
+
+            # Overlong filename pattern is truncated safely below OS limits
+            saved = core.save_note(Path(tmpdir), "long", filename_pattern="a" * 300 + ".md")
+            self.assertTrue(saved.is_file())
+            self.assertLessEqual(len(saved.name.encode("utf-8")), 210)
+            self.assertTrue(saved.name.endswith(".md"))
+
 
 if __name__ == "__main__":
     unittest.main()

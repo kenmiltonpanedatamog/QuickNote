@@ -14,7 +14,7 @@ import sys
 
 APP_ID = "net.local.quicknote"
 APP_NAME = "QuickNote"
-VERSION = "1.14.0"
+VERSION = "1.15.0"
 
 DEFAULT_NOTES_DIR = "~/Documents/QuickNotes"
 DEFAULT_WIDTH = 520
@@ -40,61 +40,61 @@ SOUND_PACKS: dict[str, str] = {
 THEMES: dict[str, dict[str, str]] = {
     "obsidian": {
         "label": "Obsidian Dark",
-        "card_bg_rgb": "30, 30, 30",
-        "card_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.065), rgba(255, 255, 255, 0.0) 38%)",
-        "card_border": "rgba(168, 130, 255, 0.22)",
+        "card_bg_rgb": "28, 28, 28",
+        "card_grad": "none",
+        "card_border": "#333333",
         "card_shadow": "0 10px 24px rgba(0, 0, 0, 0.56), 0 2px 6px rgba(0, 0, 0, 0.38)",
-        "fg": "#dcddde",
-        "accent": "#a882ff",
-        "title_fg": "#ececef",
-        "badge_fg": "#d4c2ff",
-        "badge_bg": "rgba(138, 92, 245, 0.16)",
-        "badge_border": "rgba(168, 130, 255, 0.34)",
-        "icon_btn_fg": "rgba(179, 179, 179, 0.82)",
+        "fg": "#dadada",
+        "accent": "#a68af9",
+        "title_fg": "#dadada",
+        "badge_fg": "#c5b6fc",
+        "badge_bg": "rgba(138, 92, 245, 0.20)",
+        "badge_border": "rgba(166, 138, 249, 0.34)",
+        "icon_btn_fg": "#b3b3b3",
         "icon_btn_active_bg": "rgba(138, 92, 245, 0.24)",
-        "field_bg": "rgba(18, 18, 22, 0.62)",
-        "field_border": "rgba(255, 255, 255, 0.09)",
+        "field_bg": "#232323",
+        "field_border": "#333333",
         "field_shadow": "inset 0 1px 2px rgba(0, 0, 0, 0.26)",
-        "field_focus_bg": "rgba(20, 18, 26, 0.76)",
-        "field_focus_border": "rgba(168, 130, 255, 0.72)",
-        "field_focus_ring": "rgba(138, 92, 245, 0.18)",
-        "field_error_border": "rgba(251, 113, 133, 0.75)",
-        "field_error_ring": "rgba(244, 63, 94, 0.16)",
-        "selection_bg": "rgba(138, 92, 245, 0.38)",
+        "field_focus_bg": "#232323",
+        "field_focus_border": "#8a5cf5",
+        "field_focus_ring": "rgba(138, 92, 245, 0.22)",
+        "field_error_border": "rgba(251, 70, 76, 0.75)",
+        "field_error_ring": "rgba(251, 70, 76, 0.16)",
+        "selection_bg": "rgba(138, 92, 245, 0.33)",
         "selection_fg": "#ffffff",
-        "placeholder_fg": "rgba(153, 153, 153, 0.72)",
-        "folder_icon_fg": "rgba(168, 130, 255, 0.80)",
-        "path_fg": "rgba(179, 179, 179, 0.92)",
-        "hint_fg": "rgba(153, 153, 153, 0.86)",
-        "key_bg": "rgba(138, 92, 245, 0.10)",
-        "key_border": "rgba(168, 130, 255, 0.22)",
-        "status_error_fg": "#fecdd3",
-        "status_error_bg": "rgba(244, 63, 94, 0.14)",
-        "status_error_border": "rgba(251, 113, 133, 0.30)",
-        "status_hint_fg": "#fde68a",
-        "status_hint_bg": "rgba(234, 179, 8, 0.10)",
-        "status_hint_border": "rgba(250, 204, 21, 0.24)",
-        "prefs_bg": "#1e1e1e",
-        "sidebar_bg": "#181818",
-        "divider": "rgba(255, 255, 255, 0.08)",
-        "prefs_grad": "linear-gradient(180deg, rgba(168, 130, 255, 0.05), rgba(255, 255, 255, 0.0) 32%)",
-        "prefs_border": "rgba(168, 130, 255, 0.24)",
-        "prefs_label_fg": "#b8b8c0",
-        "prefs_input_bg": "#161618",
-        "prefs_input_border": "#36363c",
+        "placeholder_fg": "#666666",
+        "folder_icon_fg": "#a68af9",
+        "path_fg": "#b3b3b3",
+        "hint_fg": "#999999",
+        "key_bg": "rgba(138, 92, 245, 0.12)",
+        "key_border": "rgba(166, 138, 249, 0.28)",
+        "status_error_fg": "#fb464c",
+        "status_error_bg": "rgba(251, 70, 76, 0.14)",
+        "status_error_border": "rgba(251, 70, 76, 0.30)",
+        "status_hint_fg": "#e0de71",
+        "status_hint_bg": "rgba(224, 222, 113, 0.10)",
+        "status_hint_border": "rgba(224, 222, 113, 0.24)",
+        "prefs_bg": "#1c1c1c",
+        "sidebar_bg": "#282828",
+        "divider": "#333333",
+        "prefs_grad": "none",
+        "prefs_border": "#333333",
+        "prefs_label_fg": "#b3b3b3",
+        "prefs_input_bg": "#2e2e2e",
+        "prefs_input_border": "#3f3f3f",
         "prefs_focus_ring": "rgba(138, 92, 245, 0.22)",
-        "switch_bg": "#2e2e34",
-        "switch_border": "#3f3f46",
+        "switch_bg": "#3f3f3f",
+        "switch_border": "#3f3f3f",
         "switch_checked_bg": "#8a5cf5",
-        "btn_bg": "#2a2a2f",
-        "btn_border": "#3b3b42",
-        "btn_hover_bg": "#34343b",
-        "btn_hover_border": "rgba(168, 130, 255, 0.40)",
-        "suggested_bg": "#7f6df2",
+        "btn_bg": "#333333",
+        "btn_border": "#3f3f3f",
+        "btn_hover_bg": "#3f3f3f",
+        "btn_hover_border": "#555555",
+        "suggested_bg": "#8a5cf5",
         "suggested_fg": "#ffffff",
-        "suggested_border": "#9b87ff",
-        "suggested_hover_bg": "#8a5cf5",
-        "suggested_active_bg": "#6d5ce7",
+        "suggested_border": "#8a5cf5",
+        "suggested_hover_bg": "#a68af9",
+        "suggested_active_bg": "#7852ee",
     },
     "light": {
         "label": "Light",
@@ -544,7 +544,10 @@ class Config:
             pack_key if pack_key in SOUND_PACKS else DEFAULT_SOUND_PACK,
         )
         try:
-            vol = max(0.0, min(1.0, float(sound_volume)))
+            import math
+
+            parsed_vol = float(sound_volume)
+            vol = max(0.0, min(1.0, parsed_vol)) if math.isfinite(parsed_vol) else DEFAULT_SOUND_VOLUME
         except (TypeError, ValueError):
             vol = DEFAULT_SOUND_VOLUME
         object.__setattr__(self, "sound_volume", vol)
@@ -627,7 +630,7 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
     """Lightweight INI reader for [general] and [appearance] sections."""
     sections: dict[str, dict[str, str]] = {}
     current: dict[str, str] | None = None
-    with open(path, "r", encoding="utf-8") as handle:
+    with open(path, "r", encoding="utf-8-sig") as handle:
         for raw_line in handle:
             line = raw_line.strip()
             if not line or line[0] in "#;":
@@ -653,11 +656,23 @@ def _parse_ini_fast(path: Path) -> dict[str, dict[str, str]]:
 
 
 def _escape_template(template: str) -> str:
-    return template.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\\n")
+    normalized = template.replace("\r\n", "\n").replace("\r", "\n")
+    return normalized.replace("\\n", "\\\\n").replace("\n", "\\n")
 
 
 def _unescape_template(template: str) -> str:
-    return template.replace("\\n", "\n")
+    if "\\n" not in template:
+        return template
+    import re
+
+    def _replace(match: re.Match[str]) -> str:
+        backslashes = match.group(1)
+        half = len(backslashes) // 2
+        if len(backslashes) % 2 == 1:
+            return ("\\" * half) + "\n"
+        return ("\\" * half) + "n"
+
+    return re.sub(r"(\\+)n", _replace, template)
 
 
 def load_config(path: Path | None = None) -> Config:
@@ -692,8 +707,10 @@ def load_config(path: Path | None = None) -> Config:
         width = DEFAULT_WIDTH
 
     try:
+        import math
+
         opacity = float(appearance.get("opacity", DEFAULT_OPACITY))
-        opacity = max(MIN_OPACITY, min(MAX_OPACITY, opacity))
+        opacity = max(MIN_OPACITY, min(MAX_OPACITY, opacity)) if math.isfinite(opacity) else DEFAULT_OPACITY
     except (TypeError, ValueError):
         opacity = DEFAULT_OPACITY
 
@@ -707,7 +724,10 @@ def load_config(path: Path | None = None) -> Config:
     raw_pack = general.get("sound_pack", DEFAULT_SOUND_PACK).strip().lower()
     sound_pack = raw_pack if raw_pack in SOUND_PACKS else DEFAULT_SOUND_PACK
     try:
-        sound_volume = max(0.0, min(1.0, float(general.get("sound_volume", DEFAULT_SOUND_VOLUME))))
+        import math
+
+        parsed_vol = float(general.get("sound_volume", DEFAULT_SOUND_VOLUME))
+        sound_volume = max(0.0, min(1.0, parsed_vol)) if math.isfinite(parsed_vol) else DEFAULT_SOUND_VOLUME
     except (TypeError, ValueError):
         sound_volume = DEFAULT_SOUND_VOLUME
     sound_limiter = _as_bool(general.get("sound_limiter", "true"), True)
@@ -755,7 +775,7 @@ def save_config_file(config: Config, raw_notes_dir_str: str | None = None) -> No
     parser = configparser.ConfigParser(interpolation=None)
     if config_file.is_file():
         try:
-            parser.read(config_file, encoding="utf-8")
+            parser.read(config_file, encoding="utf-8-sig")
         except Exception:
             pass
 
@@ -855,22 +875,30 @@ def _render_filename(
     if not sanitized:
         sanitized = _sanitize_filename(DEFAULT_FILENAME_PATTERN.format(**tokens))
 
+    stem, ext = sanitized, ".md"
     if "." in sanitized:
-        stem, ext_part = sanitized.rsplit(".", 1)
-        if stem and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,7}", ext_part):
-            return stem, f".{ext_part}"
-    return sanitized, ".md"
+        cand_stem, ext_part = sanitized.rsplit(".", 1)
+        if cand_stem and re.fullmatch(r"[A-Za-z][A-Za-z0-9]{0,7}", ext_part):
+            stem, ext = cand_stem, f".{ext_part}"
+    # Keep filenames safely under common 255-byte filesystem limits (reserving collision suffix).
+    max_stem_bytes = 200
+    encoded = stem.encode("utf-8")
+    if len(encoded) > max_stem_bytes:
+        stem = encoded[:max_stem_bytes].decode("utf-8", "ignore").rstrip(".- ") or "note"
+    return stem, ext
 
 
 def _render_note_content(
     text: str,
     now: dt.datetime,
     note_template: str | None = None,
+    *,
+    unescape: bool = True,
 ) -> str:
     if not note_template or not note_template.strip():
         return text if text.endswith("\n") else text + "\n"
 
-    template = _unescape_template(note_template)
+    template = _unescape_template(note_template) if unescape else note_template
     tokens = {
         "content": text,
         "text": text,
@@ -893,6 +921,8 @@ def save_note(
     now: dt.datetime | None = None,
     filename_pattern: str | None = None,
     note_template: str | None = None,
+    *,
+    unescape_template: bool = True,
 ) -> Path:
     if not text.strip():
         raise ValueError("empty note")
@@ -905,7 +935,9 @@ def save_note(
     notes_dir.mkdir(parents=True, exist_ok=True)
 
     stem, ext = _render_filename(text, now, filename_pattern=filename_pattern)
-    content = _render_note_content(text, now, note_template=note_template)
+    content = _render_note_content(
+        text, now, note_template=note_template, unescape=unescape_template
+    )
 
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_CLOEXEC", 0)
     for counter in range(1, 10_000):
@@ -946,7 +978,7 @@ def append_daily_note(notes_dir: Path, text: str, now: dt.datetime | None = None
     lines = text.strip().splitlines()
     entry_lines = [f"- {now:%H:%M} {lines[0]}"]
     for line in lines[1:]:
-        entry_lines.append(f"  {line}" if line else "")
+        entry_lines.append(f"  {line}" if line.strip() else "")
     entry = "\n".join(entry_lines) + "\n"
 
     path = notes_dir / f"{now:%Y-%m-%d}.md"
@@ -1103,6 +1135,201 @@ def _write_pending_images(
 
 
 # ---------------------------------------------------------------------------
+# Built-in Markdown slash commands (zero external / Obsidian dependency)
+# ---------------------------------------------------------------------------
+
+SLASH_COMMANDS: tuple[dict[str, object], ...] = (
+    {
+        "id": "todo",
+        "label": "Task checkbox",
+        "preview": "- [ ]",
+        "aliases": ("task", "checkbox", "check"),
+    },
+    {
+        "id": "h1",
+        "label": "Heading 1",
+        "preview": "#",
+        "aliases": ("heading1", "title"),
+    },
+    {
+        "id": "h2",
+        "label": "Heading 2",
+        "preview": "##",
+        "aliases": ("heading2", "section"),
+    },
+    {
+        "id": "h3",
+        "label": "Heading 3",
+        "preview": "###",
+        "aliases": ("heading3", "sub"),
+    },
+    {
+        "id": "bullet",
+        "label": "Bullet list",
+        "preview": "-",
+        "aliases": ("list", "ul"),
+    },
+    {
+        "id": "number",
+        "label": "Numbered list",
+        "preview": "1.",
+        "aliases": ("ordered", "ol"),
+    },
+    {
+        "id": "quote",
+        "label": "Quote",
+        "preview": ">",
+        "aliases": ("blockquote",),
+    },
+    {
+        "id": "callout",
+        "label": "Callout block",
+        "preview": "> [!NOTE]",
+        "aliases": ("note", "info"),
+    },
+    {
+        "id": "code",
+        "label": "Code block",
+        "preview": "```",
+        "aliases": ("fence", "snippet"),
+    },
+    {
+        "id": "inline",
+        "label": "Inline code",
+        "preview": "`code`",
+        "aliases": ("inlinecode", "mono"),
+    },
+    {
+        "id": "divider",
+        "label": "Horizontal rule",
+        "preview": "---",
+        "aliases": ("hr", "rule", "line"),
+    },
+    {
+        "id": "link",
+        "label": "Markdown link",
+        "preview": "[](url)",
+        "aliases": ("url",),
+    },
+    {
+        "id": "table",
+        "label": "2-column table",
+        "preview": "| | |",
+        "aliases": ("grid",),
+    },
+    {
+        "id": "date",
+        "label": "Current date",
+        "preview": "YYYY-MM-DD",
+        "aliases": ("today",),
+    },
+    {
+        "id": "time",
+        "label": "Current time",
+        "preview": "HH:MM",
+        "aliases": ("now",),
+    },
+    {
+        "id": "datetime",
+        "label": "Date & time",
+        "preview": "YYYY-MM-DD HH:MM",
+        "aliases": ("timestamp",),
+    },
+)
+
+_SLASH_PREFIX_MAP: dict[str, str] = {
+    "todo": "- [ ] ",
+    "h1": "# ",
+    "h2": "## ",
+    "h3": "### ",
+    "bullet": "- ",
+    "number": "1. ",
+    "quote": "> ",
+    "callout": "> [!NOTE] ",
+}
+
+
+def extract_slash_query(text_before_cursor: str) -> tuple[int, str] | None:
+    """Return (slash_char_index, query) if cursor is in an active /command token.
+
+    A slash command only triggers when '/' starts the text or immediately follows
+    whitespace, and the query contains only letters, digits, hyphens, or underscores
+    (so paths like '/home/user' and URLs like 'https://a' never trigger).
+    """
+    if not text_before_cursor:
+        return None
+    idx = len(text_before_cursor) - 1
+    while idx >= 0:
+        ch = text_before_cursor[idx]
+        if ch == "/":
+            if idx == 0 or text_before_cursor[idx - 1].isspace():
+                return idx, text_before_cursor[idx + 1 :].lower()
+            return None
+        if ch.isalnum() or ch in ("-", "_"):
+            idx -= 1
+            continue
+        return None
+    return None
+
+
+def filter_slash_commands(query: str) -> list[dict[str, object]]:
+    """Filter built-in slash commands, ranking command/alias prefix matches first."""
+    q = (query or "").strip().lower()
+    if not q:
+        return list(SLASH_COMMANDS)
+    cmd_prefix: list[dict[str, object]] = []
+    alias_prefix: list[dict[str, object]] = []
+    substring: list[dict[str, object]] = []
+    for cmd in SLASH_COMMANDS:
+        cid = str(cmd["id"])
+        label = str(cmd["label"]).lower()
+        aliases = tuple(str(a) for a in cmd["aliases"])  # type: ignore[union-attr]
+        if cid.startswith(q):
+            cmd_prefix.append(cmd)
+        elif any(a.startswith(q) for a in aliases):
+            alias_prefix.append(cmd)
+        elif q in cid or q in label or any(q in a for a in aliases):
+            substring.append(cmd)
+    return cmd_prefix + alias_prefix + substring
+
+
+def render_slash_insertion(
+    command_id: str,
+    now: dt.datetime | None = None,
+    at_line_start: bool = True,
+) -> tuple[str, int]:
+    """Return (inserted_text, cursor_offset_from_start) for a built-in slash command."""
+    if command_id in _SLASH_PREFIX_MAP:
+        text = _SLASH_PREFIX_MAP[command_id]
+        return text, len(text)
+    if command_id == "code":
+        return "```\n\n```", 4
+    if command_id == "inline":
+        return "``", 1
+    if command_id == "divider":
+        text = "---\n" if at_line_start else "\n---\n"
+        return text, len(text)
+    if command_id == "link":
+        return "[]()", 1
+    if command_id == "table":
+        return "|  |  |\n| --- | --- |\n|  |  |", 2
+
+    import datetime as dt_mod
+
+    now = now or dt_mod.datetime.now()
+    if command_id == "date":
+        text = f"{now:%Y-%m-%d}"
+        return text, len(text)
+    if command_id == "time":
+        text = f"{now:%H:%M}"
+        return text, len(text)
+    if command_id == "datetime":
+        text = f"{now:%Y-%m-%d %H:%M}"
+        return text, len(text)
+    raise ValueError(f"Unknown slash command: {command_id}")
+
+
+# ---------------------------------------------------------------------------
 # Realtime polyphonic typewriter sound engine
 # ---------------------------------------------------------------------------
 
@@ -1177,6 +1404,8 @@ class TypewriterSoundEngine:
         self._thread: threading.Thread | None = None
         self._stop = False
         self._drain_on_stop = False
+        self._reopen_stream = False
+        self._warmup_requested = False
         self._pulse = None
         self._pulse_unavailable = False
         self._pa_handle = None
@@ -1209,8 +1438,8 @@ class TypewriterSoundEngine:
                     self._samples = {}
                     self._loaded = False
                     self._last_key_idx = -1
-                if self._pa_handle is not None:
-                    self._close_stream()
+                    self._reopen_stream = True
+                self._wake.set()
 
     def _ensure_loaded(self) -> bool:
         if self._loaded:
@@ -1345,6 +1574,8 @@ class TypewriterSoundEngine:
         if not self._init_pulse():
             return False
         ct = self._ctypes
+        if self._sample_spec is not None:
+            self._sample_spec.rate = self._sample_rate
         err = ct.c_int(0)
         # PA_STREAM_PLAYBACK = 1
         handle = self._pulse.pa_simple_new(
@@ -1378,6 +1609,7 @@ class TypewriterSoundEngine:
         import threading
 
         self._stop = False
+        self._drain_on_stop = False
         t = threading.Thread(target=self._run_loop, name="quicknote-audio", daemon=True)
         self._thread = t
         t.start()
@@ -1387,6 +1619,8 @@ class TypewriterSoundEngine:
         if not self._ensure_loaded():
             return
         if self._init_pulse():
+            with self._lock:
+                self._warmup_requested = True
             self._ensure_thread()
             self._wake.set()
 
@@ -1414,11 +1648,13 @@ class TypewriterSoundEngine:
         path, pcm = picked
 
         if self._pulse_unavailable:
-            self._play_subprocess(path)
+            if self._volume > 0.0:
+                self._play_subprocess(path)
             return
 
         if not self._init_pulse():
-            self._play_subprocess(path)
+            if self._volume > 0.0:
+                self._play_subprocess(path)
             return
 
         import random
@@ -1473,6 +1709,11 @@ class TypewriterSoundEngine:
         while not self._stop:
             with self._lock:
                 has_voices = bool(self._voices)
+                reopen = self._reopen_stream
+                self._reopen_stream = False
+
+            if reopen and self._pa_handle is not None:
+                self._close_stream()
 
             if not has_voices:
                 if self._pa_handle is not None:
@@ -1481,7 +1722,12 @@ class TypewriterSoundEngine:
                         continue
                     # Write a brief silence chunk so PipeWire keeps stream warm
                     err = ct.c_int(0)
-                    self._pulse.pa_simple_write(self._pa_handle, silence, len(silence), ct.byref(err))
+                    res = self._pulse.pa_simple_write(
+                        self._pa_handle, silence, len(silence), ct.byref(err)
+                    )
+                    if res < 0:
+                        _debug(f"pa_simple_write (idle) failed (err={err.value})")
+                        self._close_stream()
                 else:
                     self._wake.wait(timeout=0.5)
                     self._wake.clear()
@@ -1489,6 +1735,10 @@ class TypewriterSoundEngine:
                         break
                     with self._lock:
                         has_voices = bool(self._voices)
+                        warmup_req = self._warmup_requested
+                        self._warmup_requested = False
+                    if not has_voices and not warmup_req:
+                        continue
                     if not self._open_stream():
                         self._pulse_unavailable = True
                         break
@@ -1548,7 +1798,12 @@ class TypewriterSoundEngine:
                 out.byteswap()
             raw = out.tobytes()
             err = ct.c_int(0)
-            self._pulse.pa_simple_write(self._pa_handle, raw, len(raw), ct.byref(err))
+            res = self._pulse.pa_simple_write(self._pa_handle, raw, len(raw), ct.byref(err))
+            if res < 0:
+                _debug(f"pa_simple_write failed (err={err.value})")
+                self._close_stream()
+                time.sleep(0.05)
+                continue
             last_active = time.monotonic()
 
         if self._drain_on_stop and self._pa_handle is not None and self._pulse is not None:
@@ -1574,8 +1829,11 @@ class TypewriterSoundEngine:
         self._wake.set()
         if self._thread is not None:
             self._thread.join(timeout=0.5)
-            self._thread = None
-        self._close_stream()
+            if not self._thread.is_alive():
+                self._thread = None
+                self._close_stream()
+        else:
+            self._close_stream()
 
 
 # ---------------------------------------------------------------------------
@@ -1622,7 +1880,7 @@ def notify_saved(path: Path) -> None:
 # Theme Styling
 # ---------------------------------------------------------------------------
 
-def _hex_to_rgb(color: str, fallback: str = "30, 30, 30") -> str:
+def _hex_to_rgb(color: str, fallback: str = "28, 28, 28") -> str:
     s = (color or "").strip().lstrip("#")
     if len(s) == 6:
         try:
@@ -1846,6 +2104,9 @@ textview.qn-entry text selection {{
     background-image: none;
     border-radius: 999px;
     border: none;
+    margin: 0;
+    min-width: 0;
+    min-height: 0;
     box-shadow: none;
 }}
 
@@ -1876,6 +2137,57 @@ textview.qn-entry text selection {{
     color: {t["status_hint_fg"]};
     background-color: {t["status_hint_bg"]};
     border: 1px solid {t["status_hint_border"]};
+}}
+
+.qn-slash-menu {{
+    background-color: {t["field_bg"]};
+    border: 1px solid {t["field_border"]};
+    border-radius: 10px;
+    padding: 4px;
+    box-shadow: {t["field_shadow"]};
+}}
+
+.qn-slash-list {{
+    background-color: transparent;
+}}
+
+.qn-slash-list > row {{
+    border-radius: 7px;
+    padding: 5px 8px;
+    margin: 1px 0;
+    color: {t["fg"]};
+}}
+
+.qn-slash-list > row:hover {{
+    background-color: {t["badge_bg"]};
+}}
+
+.qn-slash-list > row:selected {{
+    background-color: {t["icon_btn_active_bg"]};
+    color: {t["title_fg"]};
+}}
+
+.qn-slash-cmd {{
+    color: {t["badge_fg"]};
+    background-color: {t["key_bg"]};
+    border: 1px solid {t["key_border"]};
+    border-radius: 5px;
+    padding: 1px 6px;
+    font-family: "IBM Plex Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+}}
+
+.qn-slash-label {{
+    color: {t["title_fg"]};
+    font-size: 12px;
+    font-weight: 500;
+}}
+
+.qn-slash-preview {{
+    color: {t["hint_fg"]};
+    font-family: "IBM Plex Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+    font-size: 10.5px;
 }}
 
 .qn-prefs-card {{
@@ -2354,10 +2666,30 @@ def _create_ui_classes():
             header.append(self.lbl_version)
             card.append(header)
 
-            # ---- Unified single-pane body (no navbar, no empty scrollbar) ----
+            # ---- Unified single-pane body (scrolls only when shorter than the screen) ----
+            body_scroll = Gtk.ScrolledWindow()
+            body_scroll.add_css_class("qn-scroll")
+            body_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            body_scroll.set_propagate_natural_height(True)
+            max_body_h = 680
+            display = Gdk.Display.get_default()
+            if display is not None:
+                monitors = display.get_monitors()
+                if monitors.get_n_items() > 0:
+                    heights = [
+                        monitors.get_item(i).get_geometry().height
+                        for i in range(monitors.get_n_items())
+                        if monitors.get_item(i) is not None
+                        and monitors.get_item(i).get_geometry().height > 0
+                    ]
+                    if heights:
+                        max_body_h = max(360, min(heights) - 160)
+            body_scroll.set_max_content_height(max_body_h)
+            card.append(body_scroll)
+
             body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
             body.add_css_class("qn-settings-body")
-            card.append(body)
+            body_scroll.set_child(body)
 
             def _add_section(text: str, first: bool = False) -> None:
                 lbl = Gtk.Label(label=text)
@@ -2760,7 +3092,9 @@ def _create_ui_classes():
                 self._restore_after_file_dialog()
 
         def _on_save_clicked(self, _btn) -> None:
-            raw_dir = self.entry_dir.get_text()
+            raw_dir = self.entry_dir.get_text().strip()
+            self.spin_width.update()
+            self.spin_opacity.update()
             width = int(self.spin_width.get_value())
             opacity = float(self.spin_opacity.get_value())
             selected_idx = self.dropdown_theme.get_selected()
@@ -2788,6 +3122,9 @@ def _create_ui_classes():
                 resolved_dir = _resolve_notes_dir(raw_dir)
             except Exception:
                 resolved_dir = self.app.config.notes_dir
+            persisted_dir = raw_dir or _display_path(resolved_dir)
+            if not raw_dir:
+                self.entry_dir.set_text(persisted_dir)
 
             new_config = Config(
                 notes_dir=resolved_dir,
@@ -2810,7 +3147,7 @@ def _create_ui_classes():
                 placeholder_text=placeholder_text,
             )
 
-            save_config_file(new_config, raw_notes_dir_str=raw_dir)
+            save_config_file(new_config, raw_notes_dir_str=persisted_dir)
             self.app.update_config(new_config)
             self._show_saved_feedback()
 
@@ -2869,7 +3206,7 @@ def _create_ui_classes():
 
     class QuickNoteApplication(Gtk.Application):
         def __init__(self, config: Config, daemon: bool = False, non_unique: bool = False):
-            if daemon:
+            if daemon and not non_unique:
                 flags = Gio.ApplicationFlags.IS_SERVICE
             elif non_unique:
                 flags = Gio.ApplicationFlags.NON_UNIQUE
@@ -2905,6 +3242,14 @@ def _create_ui_classes():
             self._sound_engine: TypewriterSoundEngine | None = None
             self._prev_bell_line = 0
             self._prev_bell_line_len = 0
+            self.slash_box: Gtk.Box | None = None
+            self.slash_scroll: Gtk.ScrolledWindow | None = None
+            self.slash_list: Gtk.ListBox | None = None
+            self._slash_matches: list[dict[str, object]] = []
+            self._slash_start_offset: int | None = None
+            self._slash_dismissed_offset: int | None = None
+            self._slash_active = False
+            self._applying_slash = False
 
         def _stat_config(self) -> tuple[int, int] | None:
             src = self.config.source
@@ -3255,7 +3600,7 @@ def _create_ui_classes():
             entry.set_accepts_tab(False)
             entry.set_input_purpose(Gtk.InputPurpose.FREE_FORM)
             entry.set_tooltip_text(
-                "Enter to save, Shift+Enter for newline, Ctrl+V to paste image, Escape to cancel"
+                "Enter to save, Shift+Enter for newline, / for commands, Ctrl+V to paste image, Escape to cancel"
             )
             entry.update_property([Gtk.AccessibleProperty.LABEL], ["Note text"])
             entry.get_buffer().connect("changed", self._on_entry_changed)
@@ -3289,6 +3634,31 @@ def _create_ui_classes():
             entry_key_controller.connect("key-pressed", self._on_entry_key_pressed)
             entry.add_controller(entry_key_controller)
 
+            # Inline slash-command palette (embedded inside card for Wayland/layer-shell safety)
+            slash_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+            slash_box.add_css_class("qn-slash-menu")
+            slash_box.set_visible(False)
+
+            slash_scroll = Gtk.ScrolledWindow()
+            slash_scroll.add_css_class("qn-scroll")
+            slash_scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+            slash_scroll.set_propagate_natural_height(True)
+            slash_scroll.set_max_content_height(208)
+
+            slash_list = Gtk.ListBox()
+            slash_list.add_css_class("qn-slash-list")
+            slash_list.set_selection_mode(Gtk.SelectionMode.SINGLE)
+            slash_list.set_activate_on_single_click(True)
+            slash_list.set_can_focus(False)
+            slash_list.connect("row-activated", self._on_slash_row_activated)
+
+            slash_scroll.set_child(slash_list)
+            slash_box.append(slash_scroll)
+            card.append(slash_box)
+            self.slash_box = slash_box
+            self.slash_scroll = slash_scroll
+            self.slash_list = slash_list
+
             # Status / error message
             status = Gtk.Label()
             status.add_css_class("qn-status")
@@ -3316,11 +3686,14 @@ def _create_ui_classes():
                     box.set_tooltip_text(tooltip)
                 return box
 
-            hints = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+            hints = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=7)
             hints.set_valign(Gtk.Align.CENTER)
 
             hints.append(_make_hint("Enter", "save"))
             hints.append(_make_hint("Shift+Enter", "newline"))
+            hints.append(
+                _make_hint("/", "cmds", "Type / for built-in Markdown slash commands")
+            )
             hints.append(_make_hint("Ctrl+D", "mode", "Toggle Daily Note vs New File mode"))
             hints.append(
                 _make_hint(
@@ -3368,12 +3741,24 @@ def _create_ui_classes():
             if self._prefs_dialog is not None:
                 self._prefs_dialog.present()
                 return
+            self._prefs_open = True
             if self._layer_shell_active and _LAYER_SHELL is not None and self.window is not None:
                 try:
                     _LAYER_SHELL.set_keyboard_mode(self.window, _LAYER_SHELL.KeyboardMode.NONE)
                 except Exception as exc:
                     _debug(f"layer shell keyboard release failed: {exc}")
-            prefs = PreferencesDialog(self)
+            try:
+                prefs = PreferencesDialog(self)
+            except Exception:
+                self._prefs_open = False
+                if self._layer_shell_active and _LAYER_SHELL is not None and self.window is not None:
+                    try:
+                        _LAYER_SHELL.set_keyboard_mode(
+                            self.window, _LAYER_SHELL.KeyboardMode.EXCLUSIVE
+                        )
+                    except Exception:
+                        pass
+                raise
             self._prefs_dialog = prefs
             prefs.present()
 
@@ -3410,10 +3795,169 @@ def _create_ui_classes():
             self._pending_images.clear()
             self._prev_bell_line = 0
             self._prev_bell_line_len = 0
+            self._slash_dismissed_offset = None
+            self._hide_slash_menu()
             if self.entry is None:
                 return
             self.entry.get_buffer().set_text("")
             self._update_placeholder_visibility()
+
+        def _hide_slash_menu(self) -> None:
+            self._slash_active = False
+            self._slash_start_offset = None
+            self._slash_matches = []
+            if self.slash_box is not None:
+                self.slash_box.set_visible(False)
+
+        def _populate_slash_menu(self, matches: list[dict[str, object]]) -> None:
+            lb = self.slash_list
+            if lb is None:
+                return
+            child = lb.get_first_child()
+            while child is not None:
+                nxt = child.get_next_sibling()
+                lb.remove(child)
+                child = nxt
+            for item in matches:
+                row = Gtk.ListBoxRow()
+                row.set_focusable(False)
+                content = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+                content.set_valign(Gtk.Align.CENTER)
+
+                cmd_lbl = Gtk.Label(label=f"/{item['id']}")
+                cmd_lbl.add_css_class("qn-slash-cmd")
+                cmd_lbl.set_halign(Gtk.Align.START)
+
+                title_lbl = Gtk.Label(label=str(item["label"]))
+                title_lbl.add_css_class("qn-slash-label")
+                title_lbl.set_halign(Gtk.Align.START)
+                title_lbl.set_hexpand(True)
+
+                preview_lbl = Gtk.Label(label=str(item["preview"]))
+                preview_lbl.add_css_class("qn-slash-preview")
+                preview_lbl.set_halign(Gtk.Align.END)
+
+                content.append(cmd_lbl)
+                content.append(title_lbl)
+                content.append(preview_lbl)
+                row.set_child(content)
+                lb.append(row)
+            first_row = lb.get_row_at_index(0)
+            if first_row is not None:
+                lb.select_row(first_row)
+            if self.slash_scroll is not None:
+                self.slash_scroll.get_vadjustment().set_value(0)
+
+        def _update_slash_menu(self) -> None:
+            if self.entry is None or self.slash_box is None or self._applying_slash:
+                return
+            if self._im_preedit_active:
+                self._hide_slash_menu()
+                return
+            buf = self.entry.get_buffer()
+            if buf.get_has_selection():
+                self._hide_slash_menu()
+                return
+            cursor_iter = buf.get_iter_at_mark(buf.get_insert())
+            if not cursor_iter.is_end():
+                next_ch = cursor_iter.get_char()
+                if next_ch and (next_ch.isalnum() or next_ch in ("-", "_", "/")):
+                    self._hide_slash_menu()
+                    return
+            before_cursor = buf.get_text(buf.get_start_iter(), cursor_iter, False)
+            parsed = extract_slash_query(before_cursor)
+            if parsed is None:
+                self._slash_dismissed_offset = None
+                self._hide_slash_menu()
+                return
+            start_offset, query = parsed
+            if self._slash_dismissed_offset is not None and start_offset != self._slash_dismissed_offset:
+                self._slash_dismissed_offset = None
+            if start_offset == self._slash_dismissed_offset:
+                self._hide_slash_menu()
+                return
+            matches = filter_slash_commands(query)
+            if not matches:
+                self._hide_slash_menu()
+                return
+            self._slash_start_offset = start_offset
+            prev_ids = [str(m["id"]) for m in self._slash_matches]
+            new_ids = [str(m["id"]) for m in matches]
+            self._slash_matches = matches
+            if not self._slash_active or prev_ids != new_ids:
+                self._populate_slash_menu(matches)
+            self._slash_active = True
+            self.slash_box.set_visible(True)
+
+        def _move_slash_selection(self, delta: int) -> None:
+            lb = self.slash_list
+            if lb is None or not self._slash_matches:
+                return
+            count = len(self._slash_matches)
+            selected = lb.get_selected_row()
+            cur_idx = selected.get_index() if selected is not None else 0
+            next_idx = (cur_idx + delta) % count
+            row = lb.get_row_at_index(next_idx)
+            if row is not None:
+                lb.select_row(row)
+                if self.slash_scroll is not None:
+                    vadj = self.slash_scroll.get_vadjustment()
+                    ok, bounds = row.compute_bounds(lb)
+                    if ok:
+                        top = bounds.get_y()
+                        bottom = top + bounds.get_height()
+                        page = vadj.get_page_size()
+                        val = vadj.get_value()
+                        if top < val:
+                            vadj.set_value(top)
+                        elif bottom > val + page and page > 0:
+                            vadj.set_value(bottom - page)
+
+        def _apply_slash_command(self, index: int | None = None) -> bool:
+            if not self._slash_active or not self._slash_matches or self.entry is None:
+                return False
+            if self._slash_start_offset is None:
+                self._hide_slash_menu()
+                return False
+            if index is None:
+                selected = self.slash_list.get_selected_row() if self.slash_list is not None else None
+                index = selected.get_index() if selected is not None else 0
+            if not (0 <= index < len(self._slash_matches)):
+                self._hide_slash_menu()
+                return False
+
+            cmd_id = str(self._slash_matches[index]["id"])
+            start_off = self._slash_start_offset
+            buf = self.entry.get_buffer()
+            cursor_iter = buf.get_iter_at_mark(buf.get_insert())
+            if cursor_iter.get_offset() < start_off:
+                self._hide_slash_menu()
+                return False
+            start_iter = buf.get_iter_at_offset(start_off)
+            at_line_start = start_iter.starts_line()
+            insert_text, cursor_delta = render_slash_insertion(cmd_id, at_line_start=at_line_start)
+
+            self._applying_slash = True
+            self._slash_dismissed_offset = None
+            self._hide_slash_menu()
+            try:
+                buf.begin_user_action()
+                buf.delete(start_iter, cursor_iter)
+                place_iter = buf.get_iter_at_offset(start_off)
+                buf.insert(place_iter, insert_text)
+                final_iter = buf.get_iter_at_offset(start_off + cursor_delta)
+                buf.place_cursor(final_iter)
+                buf.end_user_action()
+                self.entry.scroll_mark_onscreen(buf.get_insert())
+                self.entry.grab_focus()
+            finally:
+                self._applying_slash = False
+            _debug(f"applied slash command: /{cmd_id}")
+            return True
+
+        def _on_slash_row_activated(self, _listbox, row) -> None:
+            if row is not None:
+                self._apply_slash_command(row.get_index())
 
         def _ensure_sound_engine(self) -> TypewriterSoundEngine:
             if self._sound_engine is None:
@@ -3487,17 +4031,27 @@ def _create_ui_classes():
                     clipboard,
                 )
 
+        def _can_accept_async_paste(self) -> bool:
+            return (
+                self.entry is not None
+                and self.window is not None
+                and self.window.get_visible()
+                and not self._saving
+            )
+
         def _on_clipboard_image_stream_ready(self, clipboard, result, user_data) -> None:
             cb, ext = user_data
             try:
                 stream, _mime = clipboard.read_finish(result)
             except Exception as exc:
                 _debug(f"clipboard image read_finish failed: {exc}")
-                cb.read_texture_async(None, self._on_clipboard_texture_ready, cb)
+                if self._can_accept_async_paste():
+                    cb.read_texture_async(None, self._on_clipboard_texture_ready, cb)
                 return
 
             chunks: list[bytes] = []
             total = 0
+            read_failed = False
             try:
                 while True:
                     gbytes = stream.read_bytes(65536, None)
@@ -3507,10 +4061,12 @@ def _create_ui_classes():
                     total += len(chunk)
                     if total > MAX_PASTED_IMAGE_BYTES:
                         stream.close(None)
-                        self._set_status("Pasted image is too large (max 50 MB).", "error")
+                        if self._can_accept_async_paste():
+                            self._set_status("Pasted image is too large (max 50 MB).", "error")
                         return
                     chunks.append(chunk)
             except Exception as exc:
+                read_failed = True
                 _debug(f"clipboard image stream read failed: {exc}")
             finally:
                 try:
@@ -3518,13 +4074,17 @@ def _create_ui_classes():
                 except Exception:
                     pass
 
-            data = b"".join(chunks)
+            if not self._can_accept_async_paste():
+                return
+            data = b"" if read_failed else b"".join(chunks)
             if data:
                 self._insert_pasted_image(data, ext)
             else:
                 cb.read_texture_async(None, self._on_clipboard_texture_ready, cb)
 
         def _on_clipboard_texture_ready(self, clipboard, result, cb) -> None:
+            if not self._can_accept_async_paste():
+                return
             try:
                 texture = clipboard.read_texture_finish(result)
                 if texture is not None:
@@ -3538,6 +4098,8 @@ def _create_ui_classes():
             cb.read_text_async(None, self._on_clipboard_text_fallback_ready)
 
         def _on_clipboard_text_fallback_ready(self, clipboard, result) -> None:
+            if not self._can_accept_async_paste():
+                return
             try:
                 text = clipboard.read_text_finish(result)
                 if text and self.entry is not None:
@@ -3573,15 +4135,49 @@ def _create_ui_classes():
             lbl.set_text(f"Ln {cur_line} · {words} {w_word} · {lines} {l_word}")
             lbl.set_visible(True)
 
-        def _on_cursor_moved(self, _buffer, _pspec) -> None:
+        def _line_length_at_iter(self, text_iter) -> int:
+            end_iter = text_iter.copy()
+            if not end_iter.ends_line():
+                end_iter.forward_to_line_end()
+            return end_iter.get_line_offset()
+
+        def _on_cursor_moved(self, buffer, _pspec) -> None:
             self._update_stats_label()
+            cursor_iter = buffer.get_iter_at_mark(buffer.get_insert())
+            line = cursor_iter.get_line()
+            if line != self._prev_bell_line:
+                self._prev_bell_line = line
+                self._prev_bell_line_len = self._line_length_at_iter(cursor_iter)
+            self._update_slash_menu()
 
         def _on_preedit_changed(self, _entry, preedit: str) -> None:
             self._im_preedit_active = bool(preedit)
+            if self._im_preedit_active:
+                self._hide_slash_menu()
 
         def _on_entry_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
             if self._im_preedit_active:
                 return False
+            if self._slash_active:
+                nav_mods = (
+                    Gdk.ModifierType.SHIFT_MASK
+                    | Gdk.ModifierType.CONTROL_MASK
+                    | Gdk.ModifierType.ALT_MASK
+                    | Gdk.ModifierType.SUPER_MASK
+                )
+                no_mods = (state & nav_mods) == 0
+                if no_mods and keyval in (Gdk.KEY_Down, Gdk.KEY_KP_Down):
+                    self._move_slash_selection(1)
+                    return True
+                if no_mods and keyval in (Gdk.KEY_Up, Gdk.KEY_KP_Up):
+                    self._move_slash_selection(-1)
+                    return True
+                if no_mods and keyval in (Gdk.KEY_Tab, Gdk.KEY_KP_Tab):
+                    return self._apply_slash_command()
+                if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
+                    if no_mods:
+                        return self._apply_slash_command()
+                    self._hide_slash_menu()
             if keyval in (Gdk.KEY_Return, Gdk.KEY_KP_Enter):
                 if state & Gdk.ModifierType.SHIFT_MASK:
                     self._play_sound("newline")
@@ -3612,6 +4208,12 @@ def _create_ui_classes():
 
         def _on_key_pressed(self, _controller, keyval, _keycode, state) -> bool:
             if keyval == Gdk.KEY_Escape:
+                if self._im_preedit_active:
+                    return False
+                if self._slash_active:
+                    self._slash_dismissed_offset = self._slash_start_offset
+                    self._hide_slash_menu()
+                    return True
                 self._cancel()
                 return True
             mod_mask = (
@@ -3636,22 +4238,13 @@ def _create_ui_classes():
         def _on_entry_changed(self, buffer) -> None:
             self._update_placeholder_visibility()
             self._update_stats_label()
+            self._update_slash_menu()
             if self.status_label is not None and self.status_label.get_visible():
                 self._set_status("", "")
             if self.entry is not None:
                 cursor_iter = buffer.get_iter_at_mark(buffer.get_insert())
                 line = cursor_iter.get_line()
-                line_len = cursor_iter.get_chars_in_line()
-                if cursor_iter.ends_line() and line_len > 0:
-                    # Exclude trailing newline character when present
-                    end_iter = cursor_iter.copy()
-                    end_iter.forward_to_line_end()
-                    line_len = end_iter.get_line_offset()
-                else:
-                    end_iter = cursor_iter.copy()
-                    if not end_iter.ends_line():
-                        end_iter.forward_to_line_end()
-                    line_len = end_iter.get_line_offset()
+                line_len = self._line_length_at_iter(cursor_iter)
                 if (
                     self.config.typewriter_sound
                     and self.config.line_bell
@@ -3683,6 +4276,7 @@ def _create_ui_classes():
                         text,
                         filename_pattern=self.config.filename_pattern,
                         note_template=self.config.note_template,
+                        unescape_template=False,
                     )
             except Exception as exc:
                 self._saving = False
@@ -3732,6 +4326,9 @@ def _create_ui_classes():
             self.stats_label = None
             self.card = None
             self.badge_btn = None
+            self.slash_box = None
+            self.slash_scroll = None
+            self.slash_list = None
 
         def _set_status(self, message: str, kind: str) -> None:
             status = self.status_label
@@ -3815,7 +4412,7 @@ def main(argv: list[str] | None = None) -> int:
 
     # Keep isolated custom-HOME / custom-config runs from colliding with a user daemon on D-Bus
     non_unique = no_daemon or bool(os.environ.get("QUICKNOTE_CONFIG"))
-    if not daemon_mode and not non_unique:
+    if not non_unique:
         try:
             import pwd
 

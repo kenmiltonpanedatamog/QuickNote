@@ -291,7 +291,7 @@ class AutoGrowTextEdit(QPlainTextEdit):
             rect = layout.documentSize()
             line_height = self.fontMetrics().lineSpacing()
             raw_h = int(rect.height()) + 8
-            if self.blockCount() <= 1 and "\n" not in self.toPlainText():
+            if not self.toPlainText():
                 raw_h = max(self.MIN_HEIGHT, min(raw_h, line_height + 12))
         else:
             raw_h = self.MIN_HEIGHT
@@ -840,6 +840,7 @@ class QuickNoteWindow(QWidget):
                     text,
                     filename_pattern=cfg.filename_pattern,
                     note_template=cfg.note_template,
+                    unescape_template=False,
                 )
         except Exception as exc:
             self._saving = False
@@ -944,6 +945,8 @@ class QuickNoteController:
         self.window.apply_config(new_config)
         if self._action_new is not None:
             self._action_new.setText(f"New Note ({new_config.hotkey})")
+        if self._tray is not None:
+            self._tray.setToolTip(f"{APP_NAME} ({new_config.hotkey})")
         if update_hotkey and self.resident and IS_WINDOWS and new_config.hotkey != old_hotkey:
             self.hotkey.register(new_config.hotkey)
 
@@ -1025,6 +1028,10 @@ class QuickNoteController:
         self.window.show_popup()
 
     def toggle_popup(self) -> None:
+        if self._prefs_dialog is not None and self._prefs_dialog.isVisible():
+            self._prefs_dialog.raise_()
+            self._prefs_dialog.activateWindow()
+            return
         if self.window.isVisible():
             self.window.dismiss()
         else:

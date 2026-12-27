@@ -40,8 +40,14 @@ fi
 if [[ -d "${SCRIPT_DIR}/assets/sounds" ]]; then
     SOUNDS_DIR="${HOME}/.local/share/quicknote/sounds"
     mkdir -p "${SOUNDS_DIR}"
-    cp -rf "${SCRIPT_DIR}/assets/sounds/"* "${SOUNDS_DIR}/"
+    cp -rf "${SCRIPT_DIR}/assets/sounds/." "${SOUNDS_DIR}/"
     echo "    Installed sound assets to ${SOUNDS_DIR}"
+fi
+if [[ -d "${SCRIPT_DIR}/assets/icons" ]]; then
+    ICONS_SHARE_DIR="${HOME}/.local/share/quicknote/icons"
+    mkdir -p "${ICONS_SHARE_DIR}"
+    cp -rf "${SCRIPT_DIR}/assets/icons/." "${ICONS_SHARE_DIR}/"
+    echo "    Installed UI icons to ${ICONS_SHARE_DIR}"
 fi
 
 # 4. Create default config if missing
@@ -54,7 +60,7 @@ notify = true
 daily_note = true
 
 [appearance]
-width = 560
+width = 520
 opacity = 0.88
 theme = obsidian
 EOF
